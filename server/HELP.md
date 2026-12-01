@@ -1,6 +1,6 @@
 # estudijas.lodelo.de
 
-Lapa seko līdzi **estudijas.rtu.lv** tavā vietā: savāc termiņus (MD, KD, testi, eksāmeni), jaunumus, konsultāciju laikus un visu kursu failu sarakstu. Serveris to dara pats katru dienu 07:30 un 19:30, tāpēc dators nav jāieslēdz. Lapa strādā arī telefonā.
+Lapa seko līdzi **estudijas.rtu.lv** tavā vietā: savāc termiņus (MD, KD, testi, eksāmeni), jaunumus, konsultāciju laikus un visu kursu failu sarakstu. Sinhronizācija notiek, kad spied **Sinhronizēt**; dators nav jāieslēdz. Lapa strādā arī telefonā.
 
 ## Sākums
 

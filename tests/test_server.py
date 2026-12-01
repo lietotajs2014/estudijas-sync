@@ -28,7 +28,6 @@ from server import app as appmod, google_oauth  # noqa: E402
 from server.crypto import decrypt, encrypt  # noqa: E402
 from server.db import SessionLocal, User  # noqa: E402
 from server.moodle_link import LinkError, detect_identity, parse_token_input  # noqa: E402
-from server.worker import due_slot  # noqa: E402
 
 SITE = "https://estudijas.rtu.lv"
 
@@ -55,14 +54,6 @@ def test_crypto_roundtrip():
     blob = encrypt("slepens")
     assert blob != "slepens" and decrypt(blob) == "slepens"
     assert decrypt("bojāts") is None and encrypt(None) is None
-
-
-def test_due_slot():
-    t = ["07:30", "19:30"]
-    assert due_slot(datetime(2026, 11, 2, 7, 29), t, None) is None
-    assert due_slot(datetime(2026, 11, 2, 7, 30), t, None) == "2026-11-02 07:30"
-    assert due_slot(datetime(2026, 11, 2, 12, 0), t, "2026-11-02 07:30") is None
-    assert due_slot(datetime(2026, 11, 2, 20, 0), t, "2026-11-02 07:30") == "2026-11-02 19:30"
 
 
 def _csrf(html: str) -> str:

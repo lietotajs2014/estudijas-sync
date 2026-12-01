@@ -11,7 +11,7 @@ Pārlūks → Cloudflare (HTTPS, slēpj IP) → nginx VAI cloudflared → web :8
 | Konteiners | Kas | Uz āru |
 |---|---|---|
 | `web` | lapa (FastAPI) | nav — tikai caur nginx/cloudflared |
-| `worker` | sinhronizācija 07:30 un 19:30 + "Sinhronizēt tagad" | nav |
+| `worker` | "Sinhronizēt tagad" un atzīmēto failu lejupielāde | nav |
 | `db` | PostgreSQL | nav (iekšējais tīkls bez interneta) |
 | `nginx` *vai* `cloudflared` | ieeja no Cloudflare | nginx: 443/80; cloudflared: nekas |
 | `backup` | nakts `pg_dump` uz `./backups` (14 dienas) | nav |

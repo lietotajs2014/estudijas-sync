@@ -124,7 +124,7 @@ def status_dict(user: User) -> dict:
         "ics_url": f"{settings.base_url}/cal/{user.ics_secret}.ics",
         "claude_url": connector_url(user, object_session(user)),
         "download_all": bool(p["download_all"]),
-        "schedule": {"installed": True, "times": settings.schedule_times},
+        "schedule": {"installed": False, "times": []},
         "warnings": list((user.last_result or {}).get("warning_list") or []),
     }
 

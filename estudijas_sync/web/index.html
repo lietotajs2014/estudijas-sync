@@ -545,8 +545,8 @@ details.ics-more summary { cursor: pointer; color: var(--ink-soft); font-size: 1
         </div>
 
         <div class="panel">
-          <h4>Automātiskā sinhronizācija<span class="pc-only"> un paziņojumi</span></h4>
-          <p class="note web-only" id="web-sched"></p>
+          <h4><span class="pc-only">Automātiskā sinhronizācija un paziņojumi</span><span class="web-only">Termiņi</span></h4>
+          <p class="note web-only">Serveris pats nesinhronizē — spied “Sinhronizēt tagad”, kad gribi atjaunot datus.</p>
           <div class="form-grid">
             <div class="field pc-only"><label for="f-times">Laiki</label>
               <input type="text" id="f-times" name="schedule_times" placeholder="07:30, 19:30">
@@ -1493,8 +1493,6 @@ function renderWebPanels() {
         el("button", { class: "btn ghost small", type: "button", onclick: () => {
           if (confirm("Nomainīt saiti? Vecā pārstās strādāt.")) postForm("/settings/ics/reset"); } }, "Nomainīt saiti")));
   }
-  const sc = $("#web-sched");
-  if (sc) sc.textContent = `Serveris sinhronizē pats katru dienu ${(STATUS.schedule.times || []).join(" un ")}. Dators nav jāieslēdz.`;
 }
 
 /* ---------- web lapa: RTU pieteikšanās ---------- */
