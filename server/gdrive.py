@@ -1,7 +1,7 @@
 """Augšupielāde lietotāja Google Drive caur API (scope drive.file).
 
 Drive mapē "RTU estudijas" tiek atspoguļota tā pati struktūra kā darbvirsmas versijā
-(<kurss>/<kategorija>/...). Tiek augšupielādēti tikai atzīmētie faili un (ja norādītas) izvēlētās kategorijas.
+(<kurss>/<kategorija>/...). Tiek augšupielādēti tikai atzīmētie faili (drive_categories vairs netiek izmantots).
 Vienmēr tiek augšupielādēti arī teksta kopsavilkumi (UZDEVUMI.md, JAUNUMI.md, termini.ics un kursu
 _info/*.md: termiņi, paziņojumi, konsultācijas), lai tos var izlasīt, piemēram, Claude caur Drive.
 Kas jau augšupielādēts, glabājas <lietotāja mape>/.estudijas-sync/drive_index.json.
@@ -14,7 +14,6 @@ import mimetypes
 from pathlib import Path
 
 from estudijas_sync.config import State
-from estudijas_sync.drive import file_category
 
 from .crypto import decrypt
 from .google_oauth import CALENDAR_SCOPE, DRIVE_SCOPE, TOKEN_URL
@@ -123,7 +122,6 @@ def mirror(user, cfg) -> int:
         index = {}
     files = index.setdefault("files", {})
     folders = _Folders(svc, index)
-    cats = {c.casefold() for c in (user.drive_categories or [])}
     state = State(cfg.data_dir / "state.json")
     uploaded = 0
     try:
@@ -135,9 +133,8 @@ def mirror(user, cfg) -> int:
         wanted: list[str] = []
         for entry in state.files.values():
             rel = entry.get("path")
-            # pašu atzīmētie (web lapā "Ielādēt atzīmētos" / Claude send_to_drive) — vienmēr;
-            # pārējie tikai, ja lietotājs iestatījumos norādījis kategorijas (tukšs = nekas cits)
-            if not rel or not (entry.get("manual") or (cats and file_category(rel).casefold() in cats)):
+            # tikai pašu atzīmētie (web lapā "Likt Drive" / Claude send_to_drive), lai Drive nepiepildās
+            if not rel or not entry.get("manual"):
                 continue
             wanted.append(rel)
         wanted += [r for r in text_files(cfg.output_dir) if r not in wanted]

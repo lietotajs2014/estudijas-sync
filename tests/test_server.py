@@ -529,6 +529,6 @@ def test_drive_only_selected(tmp_path, monkeypatch):
         "1": {"path": "Fizika/Lekcijas/L1.pdf"}, "2": {"path": "Fizika/Lekcijas/L2.pdf", "manual": True},
         "3": {"path": "Fizika/Mājas darbi/MD1.pdf"}}}))
     cfg = type("C", (), {"data_dir": data, "output_dir": out})()
-    user = type("U", (), {"drive_categories": []})()
+    user = type("U", (), {"drive_categories": ["Mājas darbi"]})()   # vairs neietekmē
     gdrive.mirror(user, cfg)
     assert sorted(files.created) == ["L2.pdf", "UZDEVUMI.md"]
