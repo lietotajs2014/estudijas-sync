@@ -252,6 +252,9 @@ class WebSource:
 
     def _activity(self, c: Course, sec: dict, a: dict, res: CollectResult, first_forum: bool) -> None:
         mt, cmid, name, url = a["modtype"], a["cmid"], a["name"], a["url"]
+        if not url.startswith("http") and cmid and mt:
+            # aktivitāte bez saites kursa lapā (piem. mape, kas rādīta uzreiz lapā) — veido saiti no cmid
+            url = a["url"] = f"{self.site}/mod/{mt}/view.php?id={cmid}"
         if mt == "label":
             if a["text"]:
                 res.texts.append(TextBlock(c.id, sec["name"], a["text"], c.url, "sadaļa"))

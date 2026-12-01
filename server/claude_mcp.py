@@ -39,7 +39,8 @@ IMAGE_MIME = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", 
 
 INSTRUCTIONS = (
     "RTU e-studiju (estudijas.rtu.lv) dati šim studentam: termiņi, jaunumi, kursu paziņojumi un visi kursu faili, "
-    "ko serveris lejupielādē 2x dienā. Sāc ar get_overview (kas jādara un kas jauns), tad list_files un read_file. "
+    "ko serveris lejupielādē, kad lietotājs web lapā nospiež sinhronizēt (automātiskas sinhronizācijas nav — "
+    "ja dati var būt novecojuši, skaties 'Pēdējā sinhronizācija' get_overview un pasaki to lietotājam). Sāc ar get_overview (kas jādara un kas jauns), tad list_files un read_file. "
     "Failus Google Drive liek tikai tad, ja lietotājs to lūdz (send_to_drive)."
 )
 

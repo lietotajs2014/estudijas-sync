@@ -42,6 +42,16 @@ def test_dates():
     assert d("Versija 3.5 un 31.02. nav datums") == []
 
 
+def test_relevance_course_group_formats():
+    m = Matcher.build("RMCE0", "3", [], ["RMCE0 3. grupa"])
+    assert m.evaluate("Praktiskais darbs Nr.1 Grupām: RICLO 1-1,2; RICOO 1-1, RCKGO 1-1") == OTHER   # O nevis 0
+    assert m.evaluate("2.Kontroldarbs grupām:RICL0 - kurss: 1; grupa: 1, 2; RICO0 - kurss: 1; grupa: 1") == OTHER
+    assert m.evaluate("RMCE0 - kurss: 1; grupa: 3; RMCN0 - kurss: 1; grupa: 1: termiņš 09.12.") == MINE
+    assert m.evaluate("RMCE0 - kurss: 1; grupa: 1, 2: termiņš 14.12.") == OTHER
+    assert m.evaluate("RMCEO 1-3 laboratorijas darbs") == MINE
+    assert m.evaluate("RADIOTEHNIKA ievads") is None
+
+
 def test_relevance():
     m = Matcher.build("rmce0", "3", [], [])
     cases = {"KD1 RMCE0 20.11.": MINE, "RMMB0 MD1": OTHER, "RMCE0 1. grupa": OTHER, "RMCE0-3 lab": MINE,

@@ -15,7 +15,9 @@ MINE, OTHER = "tev", "citai grupai/programmai"
 
 _GROUP_BEFORE = re.compile(
     r"((?:(?<![\d.])\d{1,2}\.?\s*(?:,|un|–|-|/|&)\s*)*(?<![\d.])\d{1,2})\.?\s*(?:grup\w*|gr\b\.?)", re.I)
-_GROUP_AFTER = re.compile(r"\b(?:grup\w*|gr\.)\s*(?:nr\.?\s*)?(\d{1,2})(?![\d.,]\d)(?!\d)", re.I)
+_GROUP_AFTER = re.compile(r"\b(?:grup\w*|gr\.)\s*:?\s*(?:nr\.?\s*)?(\d{1,2}(?:\s*(?:,|un|&)\s*\d{1,2}(?![\d.]\d))*)(?![\d.,]\d)(?!\d)", re.I)
+# "RICL0 1-1,2" / "RMCE0 1-3" = kurss 1, grupa(s) ... (uzreiz aiz programmas koda)
+_COURSE_GROUPS = re.compile(r"^\s*\d\s?-\s?(\d{1,2}(?:\s*,\s*\d{1,2})*)(?![\d.])")
 _RANGE = re.compile(r"(\d{1,2})\.?\s*[–-]\s*(\d{1,2})")
 
 
@@ -29,7 +31,7 @@ def group_numbers(text: str) -> set[int]:
                 out.update(range(a, b + 1))
         out.update(int(x) for x in re.findall(r"\d{1,2}", chunk))
     for m in _GROUP_AFTER.finditer(text or ""):
-        out.add(int(m.group(1)))
+        out.update(int(x) for x in re.findall(r"\d{1,2}", m.group(1)))
     return {g for g in out if 0 < g < 50}
 
 
@@ -42,8 +44,14 @@ def _code_regex(program: str, override: str | None) -> re.Pattern | None:
         m = re.fullmatch(r"([A-ZĀ-Ž])([A-ZĀ-Ž]+)(\d)", program or "")
         if not m:
             return None
-        core = rf"{m.group(1)}[A-ZĀ-Ž]{{{len(m.group(2))}}}\d"
+        letters = rf"{m.group(1)}[A-ZĀ-Ž]{{{len(m.group(2))}}}"
+        # bieži raksta burtu O cipara 0 vietā (RICLO 1-1,2) — der tikai, ja aiz tā seko "<kurss>-<grupa>"
+        core = rf"{letters}\d|{letters}O(?=\s\d\s?-\s?\d)"
     return re.compile(rf"(?<![^\W\d_])({core})(?:\s?[-/]\s?(\d{{1,2}})(?![\d.]\d)|(\d{{1,2}})(?![\d.]\d))?(?![^\W\d_])")
+
+
+def _norm(code: str) -> str:
+    return code[:-1] + "0" if code.endswith("O") else code
 
 
 class Matcher:
@@ -84,13 +92,26 @@ class Matcher:
         groups = group_numbers(text)
         if self.program:
             if self.code_rx:
-                for code, g1, g2 in self.code_rx.findall(text):
-                    if code == self.program:
-                        mine_code = True
-                        if g1 or g2:
-                            groups.add(int(g1 or g2))
-                    else:
+                hits = list(self.code_rx.finditer(text))
+                mine_groups: set[int] = set()
+                for i, h in enumerate(hits):
+                    code, g1, g2 = _norm(h.group(1)), h.group(2), h.group(3)
+                    if code != self.program:
                         other_codes = True
+                        continue
+                    mine_code = True
+                    if g1 or g2:
+                        mine_groups.add(int(g1 or g2))
+                    # grupas, kas attiecas tieši uz tavu kodu: teksts līdz nākamajam kodam
+                    seg = text[h.end():hits[i + 1].start() if i + 1 < len(hits) else len(text)]
+                    cg = _COURSE_GROUPS.match(seg)
+                    if cg:
+                        mine_groups.update(int(x) for x in re.findall(r"\d{1,2}", cg.group(1)))
+                    mine_groups |= group_numbers(seg)
+                if mine_code and len(hits) > 1:
+                    groups = mine_groups        # vairākas programmas — tikai tavai piederošās grupas
+                elif mine_code:
+                    groups |= mine_groups
             elif self.program.lower() in text.lower():
                 mine_code = True
         if mine_code:
