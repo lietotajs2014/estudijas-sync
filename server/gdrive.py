@@ -164,21 +164,3 @@ def mirror(user, cfg) -> int:
     finally:
         idx_path.write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding="utf-8")
     return uploaded
-
-
-def send_paths(user, cfg, paths: list[str]) -> tuple[list[str], list[str], int]:
-    """Atzīmē failus (relatīvi pret output_dir) kā "manual" un augšupielādē tos Drive.
-    Atgriež (atzīmētie, nav sarakstā, augšupielādēti). Izmanto gan lapas "Likt Google Drive", gan Claude send_to_drive."""
-    state = State(cfg.data_dir / "state.json")
-    by_path = {e.get("path"): e for e in state.files.values() if e.get("path")}
-    marked, missing = [], []
-    for rel in paths:
-        e = by_path.get(rel)
-        if e is None:
-            missing.append(rel)
-            continue
-        e["manual"] = True
-        marked.append(rel)
-    state.save()
-    n = mirror(user, cfg) if marked else 0
-    return marked, missing, n

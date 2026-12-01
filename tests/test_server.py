@@ -233,13 +233,6 @@ def test_panel_web_mode(client, monkeypatch):
     assert client.get("/api/file", params={"path": "../../test.db"}).status_code == 404
     assert client.post("/api/zip", json={"keys": ["k1"]}, headers=h).status_code == 400   # nav ielādēts
 
-    # skatītājs: Office priekšskatījums (PDF nav jāpārvērš, ceļi pārbaudīti), "Likt Google Drive" bez Google
-    assert client.get("/api/preview", params={"path": "Fizika/MD1.pdf"}).status_code == 415
-    assert client.get("/api/preview", params={"path": "../../test.db"}).status_code == 404
-    assert client.post("/api/drive", json={"paths": ["Fizika/MD1.pdf"]}, headers=h).status_code == 400
-    assert client.post("/api/drive", json={"paths": ["Fizika/MD1.pdf"]}).status_code == 401   # bez X-Token
-    assert "worker-src blob:" in client.get("/").headers.get("content-security-policy", "")
-
     # "Aizmirst piekļuvi" izdzēš sesiju
     assert client.post("/api/logout", headers=h).json()["ok"]
     assert client.get("/api/status", headers=h).json()["auth"]["mode"] is None
@@ -478,28 +471,3 @@ def test_drive_only_selected(tmp_path, monkeypatch):
     user = type("U", (), {"drive_categories": ["Mājas darbi"]})()   # vairs neietekmē
     gdrive.mirror(user, cfg)
     assert sorted(files.created) == ["L2.pdf", "UZDEVUMI.md"]
-
-
-def test_preview_office_to_pdf(tmp_path, monkeypatch):
-    """Ja serverī ir LibreOffice: docx → PDF, otrreiz no kešatmiņas; bez LibreOffice — saprotama kļūda."""
-    from server import preview
-
-    if not preview.soffice():
-        src = tmp_path / "Lekcija.docx"
-        src.write_bytes(b"x")
-        with pytest.raises(preview.PreviewError):
-            preview.to_pdf(src, tmp_path / "cache")
-        return
-    import subprocess
-    txt = tmp_path / "in.txt"
-    txt.write_text("Sveiki, ģeometrija!", encoding="utf-8")
-    subprocess.run([preview.soffice(), "--headless", f"-env:UserInstallation=file://{tmp_path / 'p'}",
-                    "--convert-to", "docx", "--outdir", str(tmp_path), str(txt)], check=True, timeout=120,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    src = tmp_path / "in.docx"
-    pdf = preview.to_pdf(src, tmp_path / "cache")
-    assert pdf.read_bytes().startswith(b"%PDF")
-    mtime = pdf.stat().st_mtime
-    assert preview.to_pdf(src, tmp_path / "cache") == pdf and pdf.stat().st_mtime == mtime
-    with pytest.raises(preview.PreviewError):
-        preview.to_pdf(tmp_path / "in.txt", tmp_path / "cache")

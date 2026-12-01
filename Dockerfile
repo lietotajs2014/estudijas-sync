@@ -13,13 +13,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 \
  && python -m playwright install --with-deps chromium \
  && rm -rf /var/lib/apt/lists/*
 
-# LibreOffice (bez GUI): docx/pptx/xlsx priekšskatījums lapas skatītājā (server/preview.py pārvērš PDF).
-# Carlito/Caladea = Calibri/Cambria izmēru ziņā saderīgi fonti, lai slaidi un dokumenti nesabrūk.
-RUN apt-get update && apt-get install -y --no-install-recommends \
-      libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui \
-      fonts-liberation fonts-dejavu-core fonts-crosextra-carlito fonts-crosextra-caladea \
- && rm -rf /var/lib/apt/lists/*
-
 # Dev versijai (DEBUG_TOOLS=1): virtuāls ekrāns + noVNC, lai RTU pieteikšanās logu redzētu pārlūkā
 ARG DEBUG_TOOLS=0
 RUN if [ "$DEBUG_TOOLS" = "1" ]; then \
