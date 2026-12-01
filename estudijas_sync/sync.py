@@ -198,7 +198,8 @@ def sync_files(cfg: Config, src, files: list[FileItem], course_dirs: dict[int, P
                 row["status"] = "error"
                 prog.advance(item.filename)
                 continue
-            state.files[item.key] = {"version": item.version, "path": rel, "downloaded": now_iso}
+            state.files[item.key] = {"version": item.version, "path": rel, "downloaded": now_iso,
+                                     **({"manual": True} if entry and entry.get("manual") else {})}
             row.update(status="downloaded", path=rel, downloaded_at=now_iso)
             if item.modtype == "assign" and item.page_url:
                 _shortcut(path.parent / "Atvērt uzdevumu estudijās.url", item.page_url)
@@ -347,12 +348,6 @@ def run_sync(cfg: Config, redownload: bool = False, no_calendar: bool = False, p
     write_digest(out, now, info.get("fullname", ""), by_id, moodle, text_dl, report, warnings, names,
                  changes_md, ch.previous_run, others, describe_filter(cfg, matchers),
                  cfg.drive_link if cfg.drive_enabled else "")
-    if cfg.notify:
-        note = chg.notification(ch, by_id)
-        if note:
-            from .notify import send
-            send(*note, open_path=out / chg.CHANGELOG)
-
     drive_copied: list[str] = []
     if cfg.drive_enabled:
         try:

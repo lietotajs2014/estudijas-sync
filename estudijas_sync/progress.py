@@ -109,3 +109,34 @@ class Progress:
 class NullProgress(Progress):
     def __init__(self):
         super().__init__(enabled=False)
+
+
+class WebProgress(Progress):
+    """Progress, ko nolasa panelis (nevis terminālis)."""
+
+    def __init__(self):
+        super().__init__(enabled=True)
+        self.lines: list[str] = []
+
+    def _write(self, text: str, end: str = "") -> None:
+        if end == "\n":
+            self.lines = (self.lines + [text.strip()])[-40:]
+
+    def _draw(self, force: bool = False) -> None:
+        pass
+
+    def reset(self) -> None:
+        self.lines, self._active, self.title, self.total, self.count = [], False, "", 0, 0
+        self.bytes_total = self.bytes_done = 0
+        self._label = ""
+
+    def snapshot(self) -> dict:
+        if self.bytes_total:
+            frac = min(self.bytes_done / self.bytes_total, 1.0)
+        elif self.total:
+            frac = self.count / self.total
+        else:
+            frac = 0.0
+        return {"active": self._active, "title": self.title, "count": self.count, "total": self.total,
+                "bytes_done": self.bytes_done, "bytes_total": self.bytes_total, "label": self._label,
+                "percent": round(frac * 100), "lines": self.lines[-12:]}

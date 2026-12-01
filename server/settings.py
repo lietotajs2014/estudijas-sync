@@ -24,7 +24,6 @@ class Settings:
     admin_emails: list[str] = field(default_factory=lambda: _list("ADMIN_EMAILS"))
     moodle_site: str = field(default_factory=lambda: os.environ.get("MOODLE_SITE", "https://estudijas.rtu.lv").rstrip("/"))
     timezone: str = field(default_factory=lambda: os.environ.get("TZ", "Europe/Riga"))
-    schedule_times: list[str] = field(default_factory=lambda: _list("SCHEDULE_TIMES") or ["07:30", "19:30"])
     # Debug pieteikšanās (tikai ADMIN_EMAILS): neko neievada pats, visu dari tu.
     #   lokāli (BASE_URL = localhost) → atver REDZAMU pārlūka logu (der arī Windows passkey);
     #   serverī (dev.lodelo.de)       → lapā rāda servera pārlūka ekrānu, uz kura klikšķini un raksti.

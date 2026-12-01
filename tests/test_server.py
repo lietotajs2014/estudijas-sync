@@ -28,7 +28,6 @@ from server import app as appmod, google_oauth  # noqa: E402
 from server.crypto import decrypt, encrypt  # noqa: E402
 from server.db import SessionLocal, User  # noqa: E402
 from server.moodle_link import LinkError, detect_identity, parse_token_input  # noqa: E402
-from server.worker import due_slot  # noqa: E402
 
 SITE = "https://estudijas.rtu.lv"
 
@@ -55,14 +54,6 @@ def test_crypto_roundtrip():
     blob = encrypt("slepens")
     assert blob != "slepens" and decrypt(blob) == "slepens"
     assert decrypt("bojāts") is None and encrypt(None) is None
-
-
-def test_due_slot():
-    t = ["07:30", "19:30"]
-    assert due_slot(datetime(2026, 11, 2, 7, 29), t, None) is None
-    assert due_slot(datetime(2026, 11, 2, 7, 30), t, None) == "2026-11-02 07:30"
-    assert due_slot(datetime(2026, 11, 2, 12, 0), t, "2026-11-02 07:30") is None
-    assert due_slot(datetime(2026, 11, 2, 20, 0), t, "2026-11-02 07:30") == "2026-11-02 19:30"
 
 
 def _csrf(html: str) -> str:
@@ -132,7 +123,7 @@ def test_build_config(monkeypatch):
     cfg = build_config(u)
     assert cfg.output_dir == Path(os.environ["DATA_DIR"]) / "users" / "5"
     assert cfg.program == "RMCE0" and cfg.my_groups == ["2"]
-    assert not cfg.notify and not cfg.login_popup and not cfg.google and cfg.ics
+    assert not cfg.login_popup and not cfg.google and cfg.ics
     assert cfg.data_dir == cfg.output_dir / ".estudijas-sync"
 
 
@@ -150,34 +141,6 @@ def test_normalize_cookies():
         normalize_cookies("nav saraksts", SITE)
 
 
-def test_pairing_flow(client, monkeypatch):
-    _login(client, monkeypatch, sub="g-pair")
-    page = client.get("/connect")
-    assert "Izveidot savienošanas kodu" in page.text
-    client.post("/connect/code", data={"csrf": _csrf(page.text)})
-    page = client.get("/connect")
-    code = re.search(r'class="code">(\d{3} \d{3})<', page.text).group(1)
-    assert client.get("/connect/status").json() == {"linked": False}
-
-    monkeypatch.setattr(appmod, "inspect_session", lambda site, cookies: {
-        "userid": 5, "fullname": "Anna", "courses": [], "program": "RMCE0", "group": "3",
-        "program_candidates": ["RMCE0"], "group_candidates": ["3"]})
-    cookies = [{"name": "MoodleSession", "value": "sess123", "domain": "estudijas.rtu.lv"}]
-    # nepareizs kods
-    r = client.post("/api/pair", json={"code": "000000", "cookies": cookies, "source": "android"})
-    assert r.status_code == 400 and not r.json()["ok"]
-    # pareizs kods (ar atstarpi, kā lapā)
-    r = client.post("/api/pair", json={"code": code, "cookies": cookies, "source": "android"})
-    assert r.json() == {"ok": True, "fullname": "Anna", "account": "students@example.com"}
-    # otrreiz nedrīkst
-    assert client.post("/api/pair", json={"code": code, "cookies": cookies}).status_code == 400
-
-    assert client.get("/connect/status").json() == {"linked": True}
-    with SessionLocal() as db:
-        u = db.query(User).filter_by(google_sub="g-pair").one()
-        assert u.moodle.mode == "web" and u.moodle.source == "android" and u.sync_requested
-        assert "sess123" not in u.moodle.cookies_enc and "sess123" in decrypt(u.moodle.cookies_enc)
-    assert 'value="RMCE0"' in client.get("/confirm").text
 
 
 def test_web_mode_runner(monkeypatch):
@@ -212,30 +175,6 @@ def test_web_mode_runner(monkeypatch):
         assert "new" in decrypt(u.moodle.cookies_enc)                 # atjaunotās saglabātas DB
 
 
-def test_pc_pair_module(monkeypatch, tmp_path):
-    import json as _json
-
-    from estudijas_sync import pair as pairmod
-
-    class Cfg:
-        data_dir = tmp_path
-    (tmp_path / "cookies.json").write_text(_json.dumps([
-        {"name": "MoodleSession", "value": "s", "domain": "estudijas.rtu.lv"},
-        {"name": "other", "value": "x", "domain": "google.com"}]))
-    sent = {}
-
-    class R:
-        status_code = 200
-
-        def json(self):
-            return {"ok": True, "fullname": "Anna"}
-
-    monkeypatch.setattr(pairmod.requests, "post", lambda url, json, timeout: (sent.update(url=url, body=json), R())[1])
-    assert pairmod.pair(Cfg, "123 456")["fullname"] == "Anna"
-    assert sent["url"] == "https://estudijas.lodelo.de/api/pair" and sent["body"]["code"] == "123456"
-    assert [c["name"] for c in sent["body"]["cookies"]] == ["MoodleSession"]
-    with pytest.raises(pairmod.PairError):
-        pairmod.pair(Cfg, "12")
 
 
 def _panel(client, monkeypatch, sub):
@@ -247,7 +186,7 @@ def _panel(client, monkeypatch, sub):
 
 def test_panel_web_mode(client, monkeypatch):
     page, h = _panel(client, monkeypatch, "g-panel")
-    assert '"web" === "web"' in page.text and "__TOKEN__" not in page.text
+    assert "__TOKEN__" not in page.text and "pc-only" not in page.text
     assert "unsafe-inline" in page.headers["Content-Security-Policy"]
     assert client.get("/api/status").status_code == 401                 # bez X-Token
     st = client.get("/api/status", headers=h).json()
@@ -432,3 +371,103 @@ def test_test_mode(client, monkeypatch):
     tok = re.search(r'const TOKEN = "([^"]+)"', home.text).group(1)
     s = client.get("/api/status", headers={"X-Token": tok}).json()
     assert s["test_mode"] is False and s["account"]["email"] == "admins@example.com"
+
+
+def test_drive_text_files(tmp_path):
+    from server.gdrive import text_files
+
+    (tmp_path / "UZDEVUMI.md").write_text("x", encoding="utf-8")
+    (tmp_path / "termini.ics").write_text("x", encoding="utf-8")
+    info = tmp_path / "Fizika" / "_info"
+    (info / "Lapas").mkdir(parents=True)
+    (info / "Paziņojumi.md").write_text("x", encoding="utf-8")
+    (info / "Lapas" / "A.md").write_text("x", encoding="utf-8")
+    (tmp_path / "Fizika" / "Lekcijas").mkdir()
+    (tmp_path / "Fizika" / "Lekcijas" / "L1.pdf").write_text("x", encoding="utf-8")
+    (tmp_path / ".estudijas-sync" / "_info").mkdir(parents=True)
+    (tmp_path / ".estudijas-sync" / "_info" / "secret.md").write_text("x", encoding="utf-8")
+    assert text_files(tmp_path) == ["UZDEVUMI.md", "termini.ics", "Fizika/_info/Lapas/A.md", "Fizika/_info/Paziņojumi.md"]
+
+
+def test_claude_connector(client, monkeypatch):
+    import zipfile as zf
+    from server.runner import build_config, user_dir
+
+    _, h = _panel(client, monkeypatch, "g-claude")
+    st = client.get("/api/status", headers=h).json()
+    assert st["download_all"] is True
+    url = st["claude_url"]
+    assert url.startswith("http://testserver/mcp/") and client.get("/api/status", headers=h).json()["claude_url"] == url
+    path = url.replace("http://testserver", "")
+    with SessionLocal() as db:
+        u = db.query(User).filter_by(google_sub="g-claude").one()
+        uid = u.id
+        assert build_config(u).auto_download is True
+
+    base = user_dir(uid)
+    (base / "Fizika" / "Lekcijas").mkdir(parents=True)
+    (base / "UZDEVUMI.md").write_text("# Kas jādara\n- MD1 līdz 05.12.", encoding="utf-8")
+    with zf.ZipFile(base / "Fizika" / "Lekcijas" / "L1.docx", "w") as z:
+        z.writestr("word/document.xml", '<w:document xmlns:w="x"><w:body><w:p><w:r><w:t>Ņūtona likumi</w:t></w:r></w:p>'
+                                        '<w:p><w:r><w:t>Otrā rinda</w:t></w:r></w:p></w:body></w:document>')
+    (base / ".estudijas-sync" / "secret.txt").write_text("x", encoding="utf-8")
+
+    def rpc(method, params=None, i=1):
+        return client.post(path, json={"jsonrpc": "2.0", "id": i, "method": method, "params": params or {}})
+
+    assert client.post("/mcp/" + "x" * 40, json={"jsonrpc": "2.0", "id": 1, "method": "ping"}).status_code == 404
+    r = rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t"}}).json()
+    assert r["result"]["protocolVersion"] == "2025-06-18" and "tools" in r["result"]["capabilities"]
+    assert client.post(path, json={"jsonrpc": "2.0", "method": "notifications/initialized"}).status_code == 202
+    names = {t["name"] for t in rpc("tools/list").json()["result"]["tools"]}
+    assert names == {"get_overview", "list_files", "read_file", "send_to_drive"}
+
+    call = lambda n, a: rpc("tools/call", {"name": n, "arguments": a}).json()["result"]  # noqa: E731
+    assert "MD1" in call("get_overview", {})["content"][0]["text"]
+    listing = call("list_files", {"course": "fiz"})["content"][0]["text"]
+    assert "Fizika/Lekcijas/L1.docx" in listing and "UZDEVUMI" not in listing and "secret" not in listing
+    t = call("read_file", {"path": "Fizika/Lekcijas/L1.docx"})
+    assert not t["isError"] and "Ņūtona likumi\nOtrā rinda" in t["content"][0]["text"]
+    assert call("read_file", {"path": ".estudijas-sync/secret.txt"})["isError"]
+    assert call("read_file", {"path": "../../etc/passwd"})["isError"]
+    assert call("send_to_drive", {"paths": ["Fizika/Lekcijas/L1.docx"]})["isError"]   # Google nav pieslēgts
+    assert client.get(path).status_code == 405
+
+    old = path
+    client.post("/settings/claude/reset", data={"csrf": h["X-Token"]}, follow_redirects=False)
+    new = client.get("/api/status", headers=h).json()["claude_url"].replace("http://testserver", "")
+    assert new != old and client.post(old, json={"jsonrpc": "2.0", "id": 1, "method": "ping"}).status_code == 404
+    assert client.post(new, json={"jsonrpc": "2.0", "id": 1, "method": "ping"}).json()["result"] == {}
+
+
+def test_drive_only_selected(tmp_path, monkeypatch):
+    from server import gdrive
+
+    class Files:
+        def __init__(self): self.created = []
+        def get(self, **k): return type("R", (), {"execute": lambda s: {"id": "x", "trashed": False}})()
+        def list(self, **k): return type("R", (), {"execute": lambda s: {"files": [{"id": "f"}]}})()
+        def create(self, body, media_body=None, fields=None):
+            if media_body is not None:
+                self.created.append(body["name"])
+            return type("R", (), {"execute": lambda s: {"id": "n"}})()
+
+    files = Files()
+    monkeypatch.setattr(gdrive, "_service", lambda user, api="drive": type("S", (), {"files": lambda s: files})())
+    import json as _j
+    out = tmp_path / "out"
+    data = out / ".estudijas-sync"
+    (out / "Fizika" / "Lekcijas").mkdir(parents=True)
+    (out / "Fizika" / "Mājas darbi").mkdir(parents=True)
+    data.mkdir()
+    (out / "Fizika" / "Lekcijas" / "L1.pdf").write_text("a")
+    (out / "Fizika" / "Lekcijas" / "L2.pdf").write_text("b")
+    (out / "Fizika" / "Mājas darbi" / "MD1.pdf").write_text("c")
+    (out / "UZDEVUMI.md").write_text("d")
+    (data / "state.json").write_text(_j.dumps({"files": {
+        "1": {"path": "Fizika/Lekcijas/L1.pdf"}, "2": {"path": "Fizika/Lekcijas/L2.pdf", "manual": True},
+        "3": {"path": "Fizika/Mājas darbi/MD1.pdf"}}}))
+    cfg = type("C", (), {"data_dir": data, "output_dir": out})()
+    user = type("U", (), {"drive_categories": ["Mājas darbi"]})()   # vairs neietekmē
+    gdrive.mirror(user, cfg)
+    assert sorted(files.created) == ["L2.pdf", "UZDEVUMI.md"]

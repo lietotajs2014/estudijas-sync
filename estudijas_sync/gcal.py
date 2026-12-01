@@ -86,7 +86,7 @@ def get_service(cfg: Config, interactive: bool = False):
             if creds is None:
                 raise GCalNotAuthorized("Google pieteikšanās netika pabeigta 5 minūšu laikā. Mēģini vēlreiz.")
         else:
-            raise GCalNotAuthorized("Google Calendar nav autorizēts — palaid: python run.py gcal-auth")
+            raise GCalNotAuthorized("Google Calendar nav autorizēts — pieslēdz to iestatījumos no jauna.")
         tok.write_text(creds.to_json(), encoding="utf-8")
     return build("calendar", "v3", credentials=creds, cache_discovery=False)
 
@@ -117,13 +117,17 @@ def deadlines_from_view(view: dict, include_text: bool) -> tuple[list[Deadline],
 
 
 def ensure_calendar(svc, cfg: Config, state: State) -> str:
+    from googleapiclient.errors import HttpError
+
     cid = state.data.get("gcal_calendar_id")
     if cid:
         try:
-            svc.calendars().get(calendarId=cid).execute()
+            _execute(svc.calendars().get(calendarId=cid))
             return cid
-        except Exception:
-            pass
+        except HttpError as e:
+            # tikai ja kalendārs tiešām izdzēsts; citas kļūdas (limits, 5xx, tīkls) — nevis jauns kalendārs
+            if e.resp.status not in (404, 410):
+                raise
     page = None
     while True:
         try:
@@ -232,7 +236,7 @@ def add_notice(cfg: Config, state: State, text: str, now: datetime) -> None:
     cid = ensure_calendar(svc, cfg, state)
     eid = "rtunotice" + now.strftime("%Y%m%d")
     s = now + timedelta(minutes=5)
-    body = {"summary": f"⚠ estudijas-sync: {text}", "description": "Palaid datorā: python run.py login",
+    body = {"summary": f"⚠ estudijas-sync: {text}", "description": "Piesakies no jauna estudijas.lodelo.de",
             "start": {"dateTime": s.isoformat(), "timeZone": cfg.timezone},
             "end": {"dateTime": (s + timedelta(minutes=15)).isoformat(), "timeZone": cfg.timezone},
             "reminders": {"useDefault": False, "overrides": [{"method": "popup", "minutes": 0}]}}

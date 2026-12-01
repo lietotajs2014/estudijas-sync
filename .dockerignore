@@ -1,5 +1,4 @@
 .git
-android
 tests
 **/__pycache__
 *.pyc

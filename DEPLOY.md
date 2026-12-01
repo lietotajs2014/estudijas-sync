@@ -11,7 +11,7 @@ Pārlūks → Cloudflare (HTTPS, slēpj IP) → nginx VAI cloudflared → web :8
 | Konteiners | Kas | Uz āru |
 |---|---|---|
 | `web` | lapa (FastAPI) | nav — tikai caur nginx/cloudflared |
-| `worker` | sinhronizācija 07:30 un 19:30 + "Sinhronizēt tagad" | nav |
+| `worker` | "Sinhronizēt tagad" un atzīmēto failu lejupielāde | nav |
 | `db` | PostgreSQL | nav (iekšējais tīkls bez interneta) |
 | `nginx` *vai* `cloudflared` | ieeja no Cloudflare | nginx: 443/80; cloudflared: nekas |
 | `backup` | nakts `pg_dump` uz `./backups` (14 dienas) | nav |
@@ -161,11 +161,11 @@ python -m pytest tests                   # testi
 
 ## Drošība īsumā
 
-- RTU parole serverī **nekad** netiek ievadīta. Lietotājs piesakās e-studijās Android lietotnē vai PC programmā,
-  un tā ar vienreizēju 6 ciparu kodu (derīgs 10 min) nosūta serverim e-studiju sesijas sīkdatnes.
+- RTU paroli lietotājs ievada Microsoft pieteikšanās logā servera pārlūkā (ms_login.py); tā netiek saglabāta
+  ne DB, ne žurnālos. Serverī paliek tikai e-studiju sesijas sīkdatnes.
 - Sesija un Google žetoni DB glabājas šifrēti (Fernet, atslēga tikai `.env`). Sinhronizējot sesija uz laiku
   tiek ielikta worker konteinerī, pēc tam atjaunotā versija atkal šifrēta DB un faili izdzēsti.
-- Ja sesija beidzas (Microsoft prasa pieteikties no jauna), lapa to parāda, un jāizveido jauns kods.
+- Ja sesija beidzas (Microsoft prasa pieteikties no jauna), lapa to parāda, un jāpiesakās no jauna.
 - Google: pieteikšanās tikai `openid email profile`; Drive — `drive.file` (redz tikai pašas izveidotos failus).
 - Visi DB vaicājumi caur SQLAlchemy ORM (parametrizēti) — SQL injection pret to nedarbojas.
 - Sīkdatnes `HttpOnly`, `Secure`, `SameSite=Lax`; formām CSRF žetons; stingrs CSP, bez inline skriptiem.

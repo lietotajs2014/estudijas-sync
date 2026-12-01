@@ -43,7 +43,7 @@ class User(Base):
 
     # Google Drive
     drive_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
-    drive_categories: Mapped[list] = mapped_column(JSON, default=lambda: ["Mājas darbi"])
+    drive_categories: Mapped[list] = mapped_column(JSON, default=list)   # tukšs = tikai atzīmētie
 
     # sinhronizācijas stāvoklis
     sync_requested: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -78,7 +78,7 @@ class MoodleLink(Base):
     """E-studiju piekļuve. Parole netiek glabāta nekad.
 
     mode="api": Moodle mobilās lietotnes žetons (token_enc).
-    mode="web": pārlūka sesijas sīkdatnes (cookies_enc, JSON), ko atsūtīja Android lietotne vai PC programma
+    mode="web": pārlūka sesijas sīkdatnes (cookies_enc, JSON), no pieteikšanās lapā
                 pēc tam, kad lietotājs tur pieteicās ar Microsoft. Abi lauki šifrēti.
     """
     __tablename__ = "moodle_links"
@@ -87,7 +87,7 @@ class MoodleLink(Base):
     mode: Mapped[str] = mapped_column(String(10), default="api")
     token_enc: Mapped[str] = mapped_column(Text, default="")
     cookies_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
-    source: Mapped[str] = mapped_column(String(20), default="")   # android / pc / token
+    source: Mapped[str] = mapped_column(String(20), default="")   # lapa / token
     privatetoken_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
     moodle_userid: Mapped[int | None] = mapped_column(Integer, nullable=True)
     fullname: Mapped[str] = mapped_column(String(200), default="")
@@ -108,17 +108,6 @@ class GoogleLink(Base):
     linked: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     user: Mapped[User] = relationship(back_populates="google")
-
-
-class PairingCode(Base):
-    """Īslaicīgs kods, ar kuru Android lietotne vai PC programma piesaista e-studiju sesiju šim kontam."""
-    __tablename__ = "pairing_codes"
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    code_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
-    expires: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    used: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
 engine = create_engine(settings.database_url, pool_pre_ping=True,

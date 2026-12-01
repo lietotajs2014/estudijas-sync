@@ -84,9 +84,7 @@ class Config:
     skip_extensions: list[str] = field(default_factory=list)
     lookahead_days: int = 150
     lookback_days: int = 200
-    notify: bool = True
     login_popup: bool = True
-    schedule_times: list[str] = field(default_factory=lambda: ["07:30", "19:30"])
     ics: bool = True
     include_text_dates: bool = True
     reminders_minutes: list[int] = field(default_factory=lambda: [1440, 120])
@@ -185,7 +183,6 @@ def load_config(profile: str = "default", path: Path | None = None) -> Config:
     raw = tomllib.loads(path.read_text(encoding="utf-8"))
     if not raw.get("categories"):
         raw["categories"] = tomllib.loads(TEMPLATE.read_text(encoding="utf-8"))["categories"]
-    sched = raw.get("schedule", {})
     cal = raw.get("calendar", {})
     drive = raw.get("drive", {})
     cfg = Config(
@@ -206,9 +203,7 @@ def load_config(profile: str = "default", path: Path | None = None) -> Config:
         skip_extensions=[e.lower() for e in raw.get("skip_extensions", [])],
         lookahead_days=max(int(raw.get("lookahead_days", 365)), 365),
         lookback_days=max(int(raw.get("lookback_days", 365)), 365),
-        notify=bool(raw.get("notify", True)),
         login_popup=bool(raw.get("login_popup", True)),
-        schedule_times=list(sched.get("times", ["07:30", "19:30"])),
         ics=bool(cal.get("ics", True)),
         include_text_dates=bool(cal.get("include_text_dates", True)),
         reminders_minutes=[int(x) for x in cal.get("reminders_minutes", [1440, 120])][:5],

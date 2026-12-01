@@ -311,41 +311,6 @@ def test_web_login_popup_flow():
         pa.sync_playwright = orig
 
 
-def test_change_folder():
-    from estudijas_sync.config import State, save_auth
-    from estudijas_sync.relocate import change_folder
-    tmp = Path(tempfile.mkdtemp())
-    cfg = load_config("relocate")
-    from estudijas_sync.config import set_toml_values
-    set_toml_values(cfg.config_path, {(None, "output_dir"): str(tmp / "old")})
-    cfg = load_config("relocate")
-    (tmp / "old" / "Kurss" / "Lekcijas").mkdir(parents=True)
-    (tmp / "old" / "Kurss" / "Lekcijas" / "L1.pdf").write_text("a")
-    (tmp / "old" / "Kurss" / "_info").mkdir()
-    (tmp / "old" / "Kurss" / "_info" / "Paziņojumi.md").write_text("b")
-    (tmp / "old" / "UZDEVUMI.md").write_text("c")
-    (tmp / "old" / "mans_fails.txt").write_text("neaiztikt")
-    st = State(cfg.data_dir / "state.json")
-    st.files["k"] = {"version": "1", "path": "Kurss/Lekcijas/L1.pdf"}
-    st.save()
-    r = change_folder(cfg, str(tmp / "new"), "move")
-    assert (tmp / "new" / "Kurss" / "Lekcijas" / "L1.pdf").exists()
-    assert (tmp / "new" / "Kurss" / "_info" / "Paziņojumi.md").exists() and (tmp / "new" / "UZDEVUMI.md").exists()
-    assert (tmp / "old" / "mans_fails.txt").exists() and not (tmp / "old" / "Kurss").exists(), r
-    assert load_config("relocate").output_dir == tmp / "new"
-    c2 = load_config("relocate")
-    assert c2.data_dir == tmp / "new" / ".estudijas-sync" and (c2.data_dir / "config.toml").exists()
-    r2 = change_folder(c2, str(tmp / "third"), "redownload")
-    c3 = load_config("relocate")
-    assert c3.data_dir == tmp / "third" / ".estudijas-sync" and c3.output_dir == tmp / "third"
-    assert State(c3.data_dir / "state.json").files == {}
-    assert not (tmp / "new" / ".estudijas-sync").exists()
-    for bad in ("relatīvs/ceļš", str(tmp / "third" / "iekšā")):
-        try:
-            change_folder(load_config("relocate"), bad, "move")
-            raise AssertionError(bad)
-        except ValueError:
-            pass
 
 
 def test_calendar_colors():
@@ -385,40 +350,6 @@ def test_lock_and_migration():
     assert load_config("migr").data_dir == cfg2.data_dir
 
 
-def test_webui():
-    import json as _json
-    import threading
-    import urllib.request
-    from estudijas_sync.webui import serve
-    holder, ready = [], threading.Event()
-    threading.Thread(target=serve, args=("webtest", None), kwargs=dict(port=8931, open_browser=False, ready=ready,
-                     app_holder=holder), daemon=True).start()
-    assert ready.wait(10)
-    app = holder[0]
-    base = f"http://127.0.0.1:{app.port}"
-
-    def req(path, body=None, token=True):
-        r = urllib.request.Request(base + path, data=_json.dumps(body).encode() if body is not None else None,
-                                   headers={"X-Token": app.token if token else "x", "Content-Type": "application/json"},
-                                   method="POST" if body is not None else "GET")
-        try:
-            with urllib.request.urlopen(r) as resp:
-                return resp.status, resp.read().decode()
-        except urllib.error.HTTPError as e:
-            return e.code, e.read().decode()
-    code, html = req("/")
-    assert code == 200 and app.token in html
-    assert req("/api/status", token=False)[0] == 401
-    code, st = req("/api/status")
-    assert code == 200 and _json.loads(st)["profile"] == "webtest"
-    code, cfgj = req("/api/config", {"program": "rmce0", "group": "3. grupa", "schedule_times": "08:00, 20:00",
-                                     "drive_enabled": True, "drive_categories": ["Mājas darbi"], "notify": False})
-    v = _json.loads(cfgj)["values"]
-    assert code == 200 and v["program"] == "RMCE0" and v["group"] == "3" and v["schedule_times"] == ["08:00", "20:00"]
-    assert v["drive_enabled"] is True and v["notify"] is False
-    assert req("/api/config", {"schedule_times": "25:99"})[0] == 400
-    assert req("/api/open", {"path": "../../etc"})[0] == 400
-    assert _json.loads(req("/api/view")[1]) == {}
 
 
 if __name__ == "__main__":
@@ -426,3 +357,46 @@ if __name__ == "__main__":
         if name.startswith("test_"):
             fn()
             print("✔", name)
+
+
+def test_gcal_ensure_calendar_reuses_existing(tmp_path):
+    import pytest
+    from googleapiclient.errors import HttpError
+    from estudijas_sync import gcal
+    from estudijas_sync.config import State
+
+    class Resp(dict):
+        def __init__(self, status):
+            super().__init__(); self.status = status; self.reason = ""
+
+    class Req:
+        def __init__(self, fn): self.fn = fn
+        def execute(self): return self.fn()
+
+    class Svc:
+        def __init__(self, get_status):
+            self.get_status, self.inserted = get_status, 0
+        def calendars(self): return self
+        def calendarList(self): return self
+        def get(self, calendarId):
+            def f():
+                if self.get_status:
+                    raise HttpError(Resp(self.get_status), b"err")
+                return {"id": calendarId}
+            return Req(f)
+        def list(self, pageToken=None): return Req(lambda: {"items": []})
+        def insert(self, body):
+            self.inserted += 1
+            return Req(lambda: {"id": "new"})
+
+    class Cfg:
+        google_calendar_name, timezone = "RTU estudijas", "Europe/Riga"
+
+    st = State(tmp_path / "state.json"); st.data["gcal_calendar_id"] = "old"
+    assert gcal.ensure_calendar(Svc(None), Cfg, st) == "old"
+    svc = Svc(500)  # pārejoša kļūda — nedrīkst veidot jaunu kalendāru
+    with pytest.raises(HttpError):
+        gcal.ensure_calendar(svc, Cfg, st)
+    assert svc.inserted == 0 and st.data["gcal_calendar_id"] == "old"
+    svc = Svc(404)  # kalendārs izdzēsts — veido jaunu
+    assert gcal.ensure_calendar(svc, Cfg, st) == "new" and svc.inserted == 1

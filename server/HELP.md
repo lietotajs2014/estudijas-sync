@@ -1,6 +1,6 @@
 # estudijas.lodelo.de
 
-Lapa seko līdzi **estudijas.rtu.lv** tavā vietā: savāc termiņus (MD, KD, testi, eksāmeni), jaunumus, konsultāciju laikus un visu kursu failu sarakstu. Serveris to dara pats katru dienu 07:30 un 19:30, tāpēc dators nav jāieslēdz. Lapa strādā arī telefonā.
+Lapa seko līdzi **estudijas.rtu.lv** tavā vietā: savāc termiņus (MD, KD, testi, eksāmeni), jaunumus, konsultāciju laikus un visu kursu failu sarakstu. Sinhronizācija notiek, kad spied **Sinhronizēt**; dators nav jāieslēdz. Lapa strādā arī telefonā.
 
 ## Sākums
 
@@ -18,12 +18,15 @@ Ja Microsoft parāda kaut ko neparedzētu (piemēram, prasa citu apstiprināšan
 
 ## Faili
 
-Lapa dokumentus **automātiski nelejupielādē**. Cilnē *Faili* redzams viss, kas ir estudijās, ar kursu, tipu un termiņu.
+Serveris pēc katras sinhronizācijas **lejupielādē visus failus** (to var izslēgt: *Iestatījumi → Claude*). Cilnē *Faili* redzams viss, kas ir estudijās, ar kursu, tipu un termiņu.
 
-- Atzīmē vajadzīgos un spied **Ielādēt atzīmētos**. Serveris tos paņem no estudijām.
-- Ielādētos var **Atvērt** turpat pārlūkā, **Saglabāt** vai vairākus kopā **Saglabāt ZIP**.
-- Ja pieslēgts **Google Drive**, ielādētie faili parādās arī tavā Drive mapē *RTU estudijas* (pa kursiem), tātad arī telefona Drive lietotnē.
+- Failus var **Atvērt** turpat pārlūkā, **Saglabāt** vai vairākus kopā **Saglabāt ZIP**.
+- **Google Drive** mapē *RTU estudijas* nonāk tikai kopsavilkumi (termiņi, paziņojumi) un faili, ko atzīmē un spied **Likt Drive**. Tā Drive nepiepildās.
 - Saite *avots estudijās* vienmēr atver failu pašās estudijās.
+
+## Claude
+
+*Iestatījumi → Claude* ir slepena saite. claude.ai → *Settings → Connectors → Add custom connector* → ielīmē to. Tad Claude (arī telefonā) var izlasīt termiņus, jaunumus un visus kursu failus, uztaisīt kopsavilkumus un pēc tava lūguma ielikt failus Drive.
 
 ## Kalendārs
 
@@ -32,5 +35,3 @@ Lapa dokumentus **automātiski nelejupielādē**. Cilnē *Faili* redzams viss, k
 ## Ja piekļuve beigusies
 
 Ja Microsoft sesija beigusies (piemēram, nomainīta parole), augšā parādās **Pieteikties no jauna**. Pietiek ar telefonu.
-
-Cits veids pieslēgties: savienošanas kods no Android lietotnes vai PC programmas (*Iestatījumi → RTU konts → savienošanas kods*).

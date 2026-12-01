@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 import logging
 import secrets
 import zipfile
@@ -22,8 +23,9 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
+from .claude_mcp import connector_url
 from .db import SessionLocal, User, get_db
 from .gdrive import folder_url, has_scope
 from .google_oauth import CALENDAR_SCOPE, DRIVE_SCOPE
@@ -69,7 +71,7 @@ def view_user(request: Request, db: Session = Depends(get_db)) -> User:
 
 
 def panel_page(request: Request, csrf: str) -> HTMLResponse:
-    html = PANEL_HTML.read_text(encoding="utf-8").replace("__TOKEN__", csrf).replace("__MODE__", "web")
+    html = PANEL_HTML.read_text(encoding="utf-8").replace("__TOKEN__", csrf)
     csp = PANEL_CSP
     if settings.login_live and settings.login_live_url:      # dev: live pieteikšanās logs iframe
         from urllib.parse import urlparse
@@ -115,7 +117,7 @@ def status_dict(user: User) -> dict:
                  "expired": bool(link and not link.valid)},
         "last_run": _iso(user.last_sync), "last_error": user.last_error,
         "job": job, "last_job": jobinfo.get("last_job"), "progress": progress,
-        "output_dir": "serverī (tikai atzīmētie faili)",
+        "output_dir": "serverī" if p["download_all"] else "serverī (tikai atzīmētie faili)",
         "account": {"email": user.email, "name": user.name},
         "test_mode": user.is_test,
         "rtu_email": p.get("rtu_email", ""),
@@ -129,7 +131,9 @@ def status_dict(user: User) -> dict:
         "google": {"connected": user.google is not None},
         "ics_download": f"{settings.base_url}/cal/{user.ics_secret}.ics?download=1",
         "ics_url": f"{settings.base_url}/cal/{user.ics_secret}.ics",
-        "schedule": {"installed": True, "times": settings.schedule_times},
+        "claude_url": connector_url(user, object_session(user)),
+        "download_all": bool(p["download_all"]),
+        "schedule": {"installed": False, "times": []},
         "warnings": list((user.last_result or {}).get("warning_list") or []),
     }
 
@@ -210,12 +214,38 @@ def config_dict(user: User) -> dict:
         "other_groups": p["other_groups"], "exclude_courses": list(user.exclude_courses or []),
         "only_categories": list(p["only_categories"]), "lookahead_days": int(p["lookahead_days"]),
         "download_max_mb": float(p["download_max_mb"]), "include_text_dates": bool(p["include_text_dates"]),
-        "reminders_minutes": list(p["reminders_minutes"]),
+        "reminders_minutes": list(p["reminders_minutes"]), "download_all": bool(p["download_all"]),
         "drive_enabled": bool(user.drive_enabled and user.google), "output_dir": "serverī",
         "gcal_enabled": bool(p.get("gcal_enabled") and has_scope(user, CALENDAR_SCOPE)),
     }
     cats = list(cfg.categories) + ["Lekcijas", "Uzdevumi", "Citi"]
     return {"values": vals, "categories": list(dict.fromkeys(cats))}
+
+
+def _coerce(kind: str, v):
+    """Iestatījumu vērtību pārbaude un normalizēšana."""
+    if kind == "bool":
+        return bool(v)
+    if kind == "int":
+        return int(v)
+    if kind == "float":
+        return float(v)
+    if kind == "upper":
+        return str(v).strip().upper()
+    if kind == "group":
+        return str(v).strip().lower().replace("grupa", "").replace("gr", "").strip(" .")
+    if kind == "other":
+        v = str(v).strip().lower()
+        if v not in ("skip", "folder", "keep"):
+            raise ValueError("other_groups jābūt skip/folder/keep")
+        return v
+    if kind in ("list", "intlist"):
+        items = v if isinstance(v, list) else re.split(r"[,\n]", str(v))
+        items = [str(x).strip() for x in items if str(x).strip()]
+        if kind == "intlist":
+            return [int(x) for x in items]
+        return items
+    return str(v).strip()
 
 
 @router.get("/api/config")
@@ -225,8 +255,6 @@ def api_config(user: User = Depends(api_user)):
 
 @router.post("/api/config")
 def api_config_save(body: dict = Body(...), user: User = Depends(api_user), db: Session = Depends(get_db)):
-    from estudijas_sync.webui import _coerce
-
     try:
         p = dict(user.prefs or {})
         if "email" in body:
@@ -240,7 +268,8 @@ def api_config_save(body: dict = Body(...), user: User = Depends(api_user), db: 
         if "exclude_courses" in body:
             user.exclude_courses = _coerce("list", body["exclude_courses"])[:30]
         for k, kind in (("other_groups", "other"), ("only_categories", "list"), ("lookahead_days", "int"),
-                        ("download_max_mb", "float"), ("include_text_dates", "bool"), ("reminders_minutes", "intlist")):
+                        ("download_max_mb", "float"), ("include_text_dates", "bool"), ("reminders_minutes", "intlist"),
+                        ("download_all", "bool")):
             if k in body:
                 p[k] = _coerce(kind, body[k])
         p["lookahead_days"] = max(7, min(int(p.get("lookahead_days", 150)), 400))

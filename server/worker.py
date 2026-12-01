@@ -1,6 +1,6 @@
 """Fona sinhronizācija: python -m server.worker
 
-- plānotajos laikos (SCHEDULE_TIMES, noklusējumā 07:30 un 19:30 Rīgas laikā) sinhronizē visus lietotājus;
+Automātiskās (ikdienas) sinhronizācijas nav — sinhronizē tikai pēc lietotāja pieprasījuma:
 - ik pa 3 s pārbauda, vai kāds nav nospiedis "Sinhronizēt tagad" vai atzīmējis failus lejupielādei.
 Viens process, lietotāji pa vienam — lai nepārslogotu e-studijas un drauga datoru.
 """
@@ -9,14 +9,11 @@ from __future__ import annotations
 import logging
 import signal
 import time
-from datetime import datetime
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 
 from .db import MoodleLink, SessionLocal, User, init_db
 from .runner import FileProgress, download_for_user, sync_user
-from .settings import settings
 
 log = logging.getLogger("worker")
 _stop = False
@@ -25,18 +22,6 @@ _stop = False
 def _handle_stop(*_):
     global _stop
     _stop = True
-
-
-def due_slot(now: datetime, times: list[str], last_slot: str | None) -> str | None:
-    """Atgriež plānotā laika atslēgu (piem. "2026-11-02 07:30"), ja tas ir pienācis un vēl nav izpildīts."""
-    current = None
-    for t in sorted(times):
-        h, m = map(int, t.split(":"))
-        if (now.hour, now.minute) >= (h, m):
-            current = f"{now:%Y-%m-%d} {h:02d}:{m:02d}"
-    if current and current != last_slot:
-        return current
-    return None
 
 
 def run_one(user_id: int) -> None:
@@ -107,20 +92,8 @@ def main() -> None:
     signal.signal(signal.SIGTERM, _handle_stop)
     signal.signal(signal.SIGINT, _handle_stop)
     init_db()
-    tz = ZoneInfo(settings.timezone)
-    # Startējot neskrienam uzreiz visiem — sākam ar pašreizējo slotu kā izpildītu.
-    last_slot = due_slot(datetime.now(tz), settings.schedule_times, None)
-    log.info("Worker palaists; plānotie laiki %s (%s)", ", ".join(settings.schedule_times), settings.timezone)
+    log.info("Worker palaists (sinhronizē tikai pēc pieprasījuma)")
     while not _stop:
-        slot = due_slot(datetime.now(tz), settings.schedule_times, last_slot)
-        if slot:
-            last_slot = slot
-            ids = linked_user_ids()
-            log.info("Plānotā sinhronizācija %s: %d lietotāji", slot, len(ids))
-            for uid in ids:
-                if _stop:
-                    break
-                run_one(uid)
         for uid in download_user_ids():   # atzīmētie faili — ātri, tāpēc pirms sinhronizācijām
             if _stop:
                 break

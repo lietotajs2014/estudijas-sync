@@ -42,7 +42,7 @@ def load_view(user_id: int) -> dict | None:
 
 
 def prefs(user: User) -> dict:
-    """Lietotāja papildu iestatījumi (tie paši, kas localhost panelī) ar noklusējumiem."""
+    """Lietotāja papildu iestatījumi ar noklusējumiem."""
     p = dict(user.prefs or {})
     p.setdefault("other_groups", "skip")
     p.setdefault("only_categories", [])
@@ -51,12 +51,13 @@ def prefs(user: User) -> dict:
     p.setdefault("include_text_dates", True)
     p.setdefault("reminders_minutes", [1440, 120])
     p.setdefault("gcal_enabled", False)
+    p.setdefault("download_all", True)   # visi faili serverī (Claude tos var izlasīt); Drive — tikai atzīmētie
     return p
 
 
 def build_config(user: User):
     """Config objekts bez darbvirsmas lietām (paziņojumi, pārlūka logs, lokālais Google Calendar).
-    auto_download=False: sinhronizācija dokumentus tikai uzskaita, lejupielādē tikai atzīmētos."""
+    auto_download = prefs["download_all"]: visi faili serverī vai tikai atzīmētie."""
     os.environ.setdefault("ESTUDIJAS_SYNC_HOME", str(settings.data_dir / "app_home"))
     from estudijas_sync import config as core
 
@@ -74,7 +75,7 @@ def build_config(user: User):
         download_max_mb=float(p["download_max_mb"]), lookahead_days=int(p["lookahead_days"]),
         include_text_dates=bool(p["include_text_dates"]), reminders_minutes=[int(x) for x in p["reminders_minutes"]],
         google_calendar_name="RTU estudijas",
-        notify=False, login_popup=False, google=False, drive_enabled=False, ics=True, auto_download=False,
+        login_popup=False, google=False, drive_enabled=False, ics=True, auto_download=bool(p["download_all"]),
     )
 
 
@@ -100,10 +101,10 @@ def read_job(user_id: int) -> dict:
 
 
 class FileProgress:
-    """Tāds pats progress kā localhost panelī, bet worker to ieraksta failā, ko nolasa web process."""
+    """Progress, ko worker ieraksta failā un nolasa web process."""
 
     def __init__(self, user_id: int, name: str):
-        from estudijas_sync.webui import WebProgress
+        from estudijas_sync.progress import WebProgress
 
         self.user_id, self.name = user_id, name
         self.started = datetime.now(timezone.utc).isoformat(timespec="seconds")
