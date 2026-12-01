@@ -20,7 +20,8 @@ Ja Microsoft parāda kaut ko neparedzētu (piemēram, prasa citu apstiprināšan
 
 Serveris pēc katras sinhronizācijas **lejupielādē visus failus** (to var izslēgt: *Iestatījumi → Claude*). Cilnē *Faili* redzams viss, kas ir estudijās, ar kursu, tipu un termiņu.
 
-- Failus var **Atvērt** turpat pārlūkā, **Saglabāt** vai vairākus kopā **Saglabāt ZIP**.
+- Uzspied uz ielādēta faila nosaukuma (vai **Atvērt**), un tas atveras skatītāja logā turpat lapā: PDF, Word, PowerPoint, Excel, attēli, teksts un video. Tuvināt var ar **−/+**, **Ctrl + ritenīti** vai diviem pirkstiem, pārvietot — velkot ar peli. Logā ir pogas **Saglabāt ierīcē** un **Likt Google Drive**. Filtrs *Statuss → Ielādēti serverī* rāda tikai tos, ko var atvērt.
+- Failus var arī **Saglabāt** vai vairākus kopā **Saglabāt ZIP**.
 - **Google Drive** mapē *RTU estudijas* nonāk tikai kopsavilkumi (termiņi, paziņojumi) un faili, ko atzīmē un spied **Likt Drive**. Tā Drive nepiepildās.
 - Saite *avots estudijās* vienmēr atver failu pašās estudijās.
 

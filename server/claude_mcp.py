@@ -260,11 +260,8 @@ def tool_read_file(user: User, args: dict) -> list[dict]:
 
 
 def tool_send_to_drive(user: User, args: dict, db: Session) -> list[dict]:
-    from estudijas_sync.config import State
-
-    from .gdrive import mirror
+    from .gdrive import has_scope, send_paths
     from .google_oauth import DRIVE_SCOPE
-    from .gdrive import has_scope
 
     if not (user.google and has_scope(user, DRIVE_SCOPE)):
         raise ValueError("Google Drive nav pieslēgts. Lietotājam jāpieslēdz Google lapas iestatījumos.")
@@ -272,22 +269,12 @@ def tool_send_to_drive(user: User, args: dict, db: Session) -> list[dict]:
     if not paths:
         raise ValueError("Norādi vismaz vienu ceļu no list_files.")
     cfg = build_config(user)
-    state = State(cfg.data_dir / "state.json")
-    by_path = {e.get("path"): e for e in state.files.values() if e.get("path")}
-    marked, missing = [], []
     for rel in paths:
         _safe(cfg.output_dir, rel)
-        e = by_path.get(rel)
-        if e is None:
-            missing.append(rel)
-            continue
-        e["manual"] = True
-        marked.append(rel)
-    state.save()
     if not user.drive_enabled:
         user.drive_enabled = True
         db.commit()
-    n = mirror(user, cfg) if marked else 0
+    marked, missing, n = send_paths(user, cfg, paths)
     msg = f"Drive mapē 'RTU estudijas': {len(marked)} faili atzīmēti, augšupielādēti/atjaunināti {n}."
     if missing:
         msg += " Nav e-studiju failu saraksta (piem., _info kopsavilkumi tiek likti Drive automātiski): " + ", ".join(missing)

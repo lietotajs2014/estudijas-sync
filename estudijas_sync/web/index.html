@@ -324,6 +324,43 @@ details.ics-more summary { cursor: pointer; color: var(--ink-soft); font-size: 1
 .ms-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
 .copyrow { display: flex; gap: 8px; }
 .copyrow input { flex: 1; min-width: 0; font: 13px/1.4 ui-monospace, monospace; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--paper, transparent); color: var(--ink); }
+/* ---------- failu skatītājs ---------- */
+dialog#viewer { width: calc(100vw - 32px); height: calc(100vh - 32px); max-width: none; max-height: none; padding: 0;
+  border: 2px solid var(--ink); border-radius: var(--radius-m); background: var(--sheet); color: var(--ink);
+  box-shadow: 0 18px 50px rgba(15, 34, 54, .35); overflow: hidden; }
+dialog#viewer[open] { display: flex; flex-direction: column; }
+dialog#viewer::backdrop { background: rgba(15, 34, 54, .6); }
+.vw-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 14px; border-bottom: 2px solid var(--ink); }
+.vw-name { flex: 1 1 260px; min-width: 0; }
+.vw-name b { display: block; font: 600 19px/1.2 var(--font-head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vw-name small { color: var(--ink-soft); font-size: 13px; }
+.vw-zoom { display: flex; align-items: center; gap: 4px; }
+.vw-zoom .btn { min-width: 34px; justify-content: center; }
+#vw-pct { min-width: 62px; }
+.vw-act { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.vw-body { flex: 1; min-height: 0; overflow: auto; background: var(--paper); position: relative; touch-action: pan-x pan-y; overscroll-behavior: contain; }
+.vw-body.pan { cursor: grab; }
+.vw-body.panning { cursor: grabbing; user-select: none; }
+.vw-stage { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 16px; min-width: min-content; }
+.vw-page { background: #fff; box-shadow: 0 1px 4px rgba(15, 34, 54, .3); flex: none; }
+.vw-page canvas { display: block; width: 100%; height: 100%; }
+.vw-img { display: block; max-width: none; flex: none; background: repeating-conic-gradient(#e4e9ed 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+.vw-text { margin: 0; width: min(100%, 1000px); white-space: pre-wrap; word-break: break-word; background: var(--sheet); border: 1px solid var(--line);
+  border-radius: var(--radius-s); padding: 16px 20px; font: 14px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.vw-md { width: min(100%, 900px); }
+.vw-media { max-width: 100%; max-height: calc(100vh - 160px); }
+.vw-msg { max-width: 520px; margin: 40px auto; text-align: center; color: var(--ink-soft); }
+.vw-msg .row { justify-content: center; }
+.vw-foot { padding: 6px 14px; border-top: 1px solid var(--line); font-size: 13px; color: var(--ink-soft); display: flex; gap: 12px; }
+.vw-foot:empty { display: none; }
+.fname { display: block; font-weight: 600; text-align: left; text-decoration: none; color: var(--ink); overflow-wrap: anywhere; }
+.fname:hover { text-decoration: underline; color: var(--md); }
+@media (max-width: 640px) {
+  dialog#viewer { width: 100vw; height: 100dvh; border: 0; border-radius: 0; }
+  .vw-bar { padding: 8px 10px; }
+  .vw-stage { padding: 8px; }
+  .vw-act .btn { padding: 4px 8px; }
+}
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -413,7 +450,7 @@ details.ics-more summary { cursor: pointer; color: var(--ink-soft); font-size: 1
         <div class="field"><label for="ff-status">Statuss</label>
           <select id="ff-status">
             <option value="open">Neizpildītie</option><option value="donetask">Izpildītie</option><option value="">Visi</option>
-            <option value="notdl">Nav lejupielādēti</option><option value="other">Citām grupām</option>
+            <option value="here">Ielādēti serverī</option><option value="notdl">Nav lejupielādēti</option><option value="other">Citām grupām</option>
           </select></div>
         <div class="field grow"><label for="ff-q">Meklēt</label><input id="ff-q" type="search" placeholder="Faila, tēmas vai sadaļas nosaukums"></div>
       </div>
@@ -539,6 +576,24 @@ details.ics-more summary { cursor: pointer; color: var(--ink-soft); font-size: 1
   </div>
   <h2 id="ms-title" style="font:700 24px/1.2 var(--font-head);margin:10px 0 8px">Pieteikties e-studijās</h2>
   <div id="ms-body"></div>
+</dialog>
+<dialog id="viewer" aria-labelledby="vw-title">
+  <div class="vw-bar">
+    <div class="vw-name"><b id="vw-title"></b><small id="vw-sub"></small></div>
+    <div class="vw-zoom" id="vw-zoom" role="group" aria-label="Tālummaiņa">
+      <button class="btn ghost small" type="button" id="vw-out" aria-label="Attālināt" title="Attālināt (−)">−</button>
+      <button class="btn ghost small" type="button" id="vw-pct" title="Ietilpināt logā (0)">100%</button>
+      <button class="btn ghost small" type="button" id="vw-in" aria-label="Pietuvināt" title="Pietuvināt (+)">+</button>
+    </div>
+    <div class="vw-act">
+      <a class="btn small" id="vw-save" href="#">Saglabāt ierīcē</a>
+      <button class="btn ghost small" type="button" id="vw-drive">Likt Google Drive</button>
+      <a class="btn ghost small" id="vw-tab" href="#" target="_blank" rel="noopener" title="Atvērt pārlūka cilnē">Jaunā cilnē</a>
+      <button class="btn ghost small" type="button" id="vw-close" aria-label="Aizvērt">Aizvērt</button>
+    </div>
+  </div>
+  <div class="vw-body" id="vw-body" tabindex="0"><div class="vw-stage" id="vw-stage"></div></div>
+  <div class="vw-foot" id="vw-foot"></div>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
 
@@ -997,6 +1052,7 @@ function visibleFiles() {
     switch (fui.status) {
       case "open": return st !== "other" && !(d && d.done);        // izpildīto uzdevumu faili paslēpti
       case "donetask": return !!(d && d.done);
+      case "here": return st === "here";
       case "notdl": return ["notdl", "error"].includes(st);
       case "missing": return st === "missing";
       case "other": return st === "other";
@@ -1035,7 +1091,9 @@ function fileRow(f, fdl, seq) {
     : [el("button", { class: "btn ghost small", type: "button", onclick: () => downloadKeys([f.key]) }, DL_WORD)];
   const tr = el("tr", { class: sel.has(f.key) ? "sel" : "" },
     el("td", { class: "c" }, cb),
-    el("td", { class: "name" }, el("b", { text: f.filename }), el("small", { text: [f.module !== f.filename ? f.module : "", f.section].filter(Boolean).join(", ") }),
+    el("td", { class: "name" }, st === "here"
+      ? el("button", { class: "linkish fname", type: "button", title: "Atvērt skatītājā", onclick: () => openPath(f.path) }, f.filename)
+      : el("b", { text: f.filename }), el("small", { text: [f.module !== f.filename ? f.module : "", f.section].filter(Boolean).join(", ") }),
       el("span", { class: "flinks" },
         link ? el("button", { class: "linkish fdl" + (link.d.done ? " ok" : new Date(link.d.due) < new Date() && link.d.status ? " bad" : ""), type: "button",
           onclick: () => openDeadline(link.d), text: `Termiņš: ${link.d.kind} ${link.d.title}, ${fmtDate(link.d.due, false)}${link.d.done ? " ✓" : ""}` }) : null,
@@ -1176,8 +1234,303 @@ function openDeadline(d) {
 
 function fileUrl(p, save = false) { return `/api/file?path=${encodeURIComponent(p)}${save ? "&download=1" : ""}`; }
 function openPath(p) {
-  if (p && !p.startsWith("@")) window.open(fileUrl(p), "_blank", "noopener");
+  if (p && !p.startsWith("@")) openViewer(p);
 }
+
+/* ---------- failu skatītājs: atver logā ar ritināšanu un tālummaiņu ---------- */
+const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+const VW_KIND = {};
+"pdf".split(" ").forEach(x => VW_KIND[x] = "pdf");
+"doc docx odt rtf ppt pptx pps ppsx odp xls xlsx ods".split(" ").forEach(x => VW_KIND[x] = "office");
+"png jpg jpeg gif webp bmp svg avif ico".split(" ").forEach(x => VW_KIND[x] = "img");
+"mp4 webm ogv mov m4v".split(" ").forEach(x => VW_KIND[x] = "video");
+"mp3 wav ogg oga m4a flac aac".split(" ").forEach(x => VW_KIND[x] = "audio");
+("txt md csv tsv json xml py c h cpp hpp cs java js ts m mat r tex bib log ini cfg toml yml yaml sql html htm css sh bat ps1 "
+  + "vhd vhdl v sv asm s lst nc gcode ino").split(" ").forEach(x => VW_KIND[x] = "text");
+const TEXT_MAX = 3 * 1048576;
+const vw = { path: "", kind: "", zoom: 1, fitZoom: 1, gen: 0, pdf: null, pages: [], io: null, renderT: 0, natW: 0, natH: 0 };
+let pdfjsP = null;
+
+function loadPdfJs() {
+  return pdfjsP ||= new Promise((res, rej) => {
+    const s = document.createElement("script");
+    s.src = PDFJS + "pdf.min.js";
+    s.onload = () => {
+      const L = window.pdfjsLib;
+      L.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.js";
+      try {   // cits domēns: worker caur blob, kas ielādē skriptu no cdnjs
+        const b = URL.createObjectURL(new Blob([`importScripts("${PDFJS}pdf.worker.min.js");`], { type: "text/javascript" }));
+        L.GlobalWorkerOptions.workerPort = new Worker(b);
+      } catch (e) { /* pdf.js strādās bez atsevišķa worker */ }
+      res(L);
+    };
+    s.onerror = () => { pdfjsP = null; rej(new Error("Neizdevās ielādēt PDF skatītāju. Pārbaudi internetu.")); };
+    document.head.append(s);
+  });
+}
+async function fetchOk(url) {
+  let r;
+  try { r = await fetch(url, { credentials: "same-origin" }); } catch (e) { throw new Error(OFFLINE_MSG); }
+  if (!r.ok) {
+    const ct = r.headers.get("content-type") || "";
+    const j = ct.includes("json") ? await r.json().catch(() => ({})) : {};
+    throw new Error(j.error || j.detail || `Neizdevās atvērt (HTTP ${r.status})`);
+  }
+  return r;
+}
+function vwExt(p) { const m = /\.([a-z0-9]+)$/i.exec(p || ""); return m ? m[1].toLowerCase() : ""; }
+function vwMsg(text, wait = false) {
+  return el("div", { class: "vw-msg" }, wait ? el("div", { class: "ms-wait", style: "justify-content:center" },
+    el("span", { class: "spin", "aria-hidden": "true" }), el("span", { text })) : el("p", { text }));
+}
+function vwFallback(text) {
+  return el("div", { class: "vw-msg" }, el("p", { text }),
+    el("div", { class: "row" }, el("a", { class: "btn", href: fileUrl(vw.path, true) }, "Saglabāt ierīcē"),
+      el("button", { class: "btn ghost", type: "button", onclick: vwDrive }, "Likt Google Drive")));
+}
+
+function openViewer(p) {
+  const f = (FD.files || []).find(x => x.path === p);
+  const name = p.split("/").pop();
+  const dlg = $("#viewer");
+  vwReset();
+  const gen = ++vw.gen;
+  vw.path = p; vw.kind = VW_KIND[vwExt(p)] || "none";
+  $("#vw-title").textContent = f ? f.filename : name;
+  $("#vw-title").title = p;
+  $("#vw-sub").textContent = f ? [f.course_full || f.course, f.category, fmtSize(f.size)].filter(Boolean).join(" · ") : p;
+  $("#vw-save").href = fileUrl(p, true);
+  $("#vw-save").setAttribute("download", name);
+  $("#vw-tab").href = fileUrl(p);
+  $("#vw-zoom").hidden = !["pdf", "office", "img", "text"].includes(vw.kind);
+  vwDriveBtn();
+  $("#vw-body").classList.toggle("pan", ["pdf", "office", "img"].includes(vw.kind));
+  if (!dlg.open) dlg.showModal();
+  $("#vw-body").focus({ preventScroll: true });
+  const stage = $("#vw-stage");
+  const go = {
+    pdf: () => vwPdf(fileUrl(p), gen),
+    office: () => vwPdf(`/api/preview?path=${encodeURIComponent(p)}`, gen, true),
+    img: () => vwImg(gen), text: () => vwText(gen),
+    video: () => stage.replaceChildren(el("video", { class: "vw-media", src: fileUrl(p), controls: true, preload: "metadata" })),
+    audio: () => stage.replaceChildren(el("audio", { src: fileUrl(p), controls: true, style: "width:min(100%,560px);margin-top:40px" })),
+    none: () => stage.replaceChildren(vwFallback("Šo faila tipu lapā parādīt nevar. Saglabā to ierīcē vai liec Google Drive.")),
+  }[vw.kind];
+  Promise.resolve(go()).catch(e => { if (gen === vw.gen) stage.replaceChildren(vwFallback(e.message)); });
+}
+function vwReset() {
+  clearTimeout(vw.renderT);
+  if (vw.io) vw.io.disconnect();
+  if (vw.pdf) vw.pdf.destroy().catch(() => { });
+  Object.assign(vw, { pdf: null, pages: [], io: null, natW: 0, natH: 0, zoom: 1, fitZoom: 1 });
+  $$("#vw-stage video, #vw-stage audio").forEach(m => m.pause());
+  $("#vw-stage").replaceChildren();
+  $("#vw-foot").textContent = "";
+  $("#vw-stage").style.fontSize = "";
+}
+
+/* PDF (un Office faili, ko serveris pārvērš PDF) */
+async function vwPdf(url, gen, office = false) {
+  const stage = $("#vw-stage");
+  stage.replaceChildren(vwMsg(office ? "Sagatavo priekšskatījumu… Pirmajā reizē tas var aizņemt līdz minūtei." : "Ielādē…", true));
+  const [L, data] = await Promise.all([loadPdfJs(), fetchOk(url).then(r => r.arrayBuffer())]);
+  if (gen !== vw.gen) return;
+  const doc = await L.getDocument({ data, isEvalSupported: false, disableFontFace: false }).promise;
+  if (gen !== vw.gen) { doc.destroy(); return; }
+  vw.pdf = doc;
+  const first = await doc.getPage(1);
+  const v1 = first.getViewport({ scale: 1 });
+  vw.natW = v1.width;
+  vw.pages = [];
+  const frag = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const box = el("div", { class: "vw-page", "data-n": i });
+    vw.pages.push({ n: i, box, size: [v1.width, v1.height], drawn: 0, task: null });
+    frag.push(box);
+  }
+  stage.replaceChildren(...frag);
+  // īstie lapu izmēri (dažādi orientējumi) — fonā, lai pirmā lapa parādās uzreiz
+  (async () => {
+    for (const pg of vw.pages.slice(1)) {
+      if (gen !== vw.gen) return;
+      const vp = (await doc.getPage(pg.n)).getViewport({ scale: 1 });
+      pg.size = [vp.width, vp.height]; vwSizePage(pg);
+    }
+  })().catch(() => { });
+  vw.fitZoom = vwFit();
+  vwSetZoom(Math.min(vw.fitZoom, 1.6), null, true);
+  vw.io = new IntersectionObserver(ents => ents.forEach(e => { if (e.isIntersecting) vwDraw(vw.pages[+e.target.dataset.n - 1]); }),
+    { root: $("#vw-body"), rootMargin: "800px 0px" });
+  vw.pages.forEach(pg => vw.io.observe(pg.box));
+  vwPageInfo();
+}
+function vwSizePage(pg) {
+  pg.box.style.width = `${Math.round(pg.size[0] * vw.zoom)}px`;
+  pg.box.style.height = `${Math.round(pg.size[1] * vw.zoom)}px`;
+}
+async function vwDraw(pg) {
+  if (!vw.pdf || !pg || pg.drawn === vw.zoom || pg.task) return;
+  const doc = vw.pdf, zoom = vw.zoom;
+  try {
+    const page = await doc.getPage(pg.n);
+    const vp1 = page.getViewport({ scale: 1 });
+    // ne vairāk par ~16 Mpx uz lapu (citādi telefonā pārlūks nobrūk)
+    const scale = Math.min(zoom * (window.devicePixelRatio || 1), Math.sqrt(16e6 / (vp1.width * vp1.height)));
+    const vp = page.getViewport({ scale });
+    const c = document.createElement("canvas");
+    c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+    pg.task = page.render({ canvasContext: c.getContext("2d"), viewport: vp });
+    await pg.task.promise;
+    if (doc !== vw.pdf) return;
+    pg.box.replaceChildren(c);
+    pg.drawn = zoom;
+  } catch (e) {
+    if (e && e.name !== "RenderingCancelledException") console.warn(e);
+  } finally { pg.task = null; }
+  if (vw.pdf === doc && pg.drawn !== vw.zoom && vwVisible(pg.box)) vwDraw(pg);
+}
+function vwVisible(box) {
+  const b = $("#vw-body").getBoundingClientRect(), r = box.getBoundingClientRect();
+  return r.bottom > b.top - 800 && r.top < b.bottom + 800;
+}
+function vwPageInfo() {
+  if (!vw.pages.length) return;
+  const top = $("#vw-body").getBoundingClientRect().top + 40;
+  let cur = 1;
+  for (const pg of vw.pages) { if (pg.box.getBoundingClientRect().top <= top) cur = pg.n; else break; }
+  $("#vw-foot").textContent = `Lapa ${cur} no ${vw.pages.length}`;
+}
+
+/* attēli */
+async function vwImg(gen) {
+  const img = el("img", { class: "vw-img", alt: $("#vw-title").textContent, src: fileUrl(vw.path), draggable: "false" });
+  $("#vw-stage").replaceChildren(vwMsg("Ielādē…", true));
+  await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error("Attēlu neizdevās atvērt.")); });
+  if (gen !== vw.gen) return;
+  vw.natW = img.naturalWidth || 800; vw.natH = img.naturalHeight || 600;
+  $("#vw-stage").replaceChildren(img);
+  vw.fitZoom = vwFit();
+  vwSetZoom(Math.min(1, vw.fitZoom), null, true);
+}
+
+/* teksts, kods, Markdown */
+async function vwText(gen) {
+  $("#vw-stage").replaceChildren(vwMsg("Ielādē…", true));
+  let text = await (await fetchOk(fileUrl(vw.path))).text();
+  if (gen !== vw.gen) return;
+  let cut = false;
+  if (text.length > TEXT_MAX) { text = text.slice(0, TEXT_MAX); cut = true; }
+  const box = vwExt(vw.path) === "md" ? el("div", { class: "doc vw-md" }, md(text)) : el("pre", { class: "vw-text", text });
+  $("#vw-stage").replaceChildren(box, cut ? el("p", { class: "note", text: "Fails ir garš — parādīts tikai sākums. Visu var saglabāt ierīcē." }) : null);
+  vw.fitZoom = 1;
+  vwSetZoom(1, null, true);
+}
+
+/* tālummaiņa: pogas, Ctrl + ritenītis, divi pirksti; punkts zem kursora/pirkstiem paliek vietā */
+function vwFit() {
+  const b = $("#vw-body"), pad = innerWidth <= 640 ? 16 : 34;
+  if (vw.kind === "img") return Math.min((b.clientWidth - pad) / vw.natW, (b.clientHeight - pad) / vw.natH);
+  if (vw.pages.length) return (b.clientWidth - pad) / vw.natW;
+  return 1;
+}
+function vwSetZoom(z, at = null, initial = false) {
+  if (!["pdf", "office", "img", "text"].includes(vw.kind)) return;
+  const body = $("#vw-body");
+  z = Math.max(0.1, Math.min(z, vw.kind === "text" ? 3 : 8));
+  const old = vw.zoom;
+  const ax = at ? at[0] : body.clientWidth / 2, ay = at ? at[1] : body.clientHeight / 2;
+  const cx = body.scrollLeft + ax, cy = body.scrollTop + ay;
+  vw.zoom = z;
+  $("#vw-pct").textContent = `${Math.round(z * 100)}%`;
+  if (vw.kind === "img") {
+    const img = $("#vw-stage img"); if (img) { img.style.width = `${Math.round(vw.natW * z)}px`; img.style.height = `${Math.round(vw.natH * z)}px`; }
+  } else if (vw.kind === "text") {
+    $("#vw-stage").style.fontSize = `${z * 100}%`;
+    $$("#vw-stage .vw-text").forEach(p => p.style.fontSize = `${14 * z}px`);
+  } else {
+    vw.pages.forEach(vwSizePage);
+    clearTimeout(vw.renderT);
+    vw.renderT = setTimeout(() => vw.pages.forEach(pg => { if (vwVisible(pg.box)) vwDraw(pg); }), 180);
+  }
+  if (initial) { body.scrollTop = 0; body.scrollLeft = Math.max(0, (body.scrollWidth - body.clientWidth) / 2); return; }
+  const r = z / old;
+  body.scrollLeft = cx * r - ax; body.scrollTop = cy * r - ay;
+}
+const vwStep = dir => vwSetZoom(vw.zoom * (dir > 0 ? 1.25 : 0.8));
+$("#vw-in").addEventListener("click", () => vwStep(1));
+$("#vw-out").addEventListener("click", () => vwStep(-1));
+$("#vw-pct").addEventListener("click", () => { vw.fitZoom = vwFit(); vwSetZoom(vw.fitZoom); });
+$("#vw-close").addEventListener("click", () => $("#viewer").close());
+$("#viewer").addEventListener("close", () => { vw.gen++; vwReset(); });
+$("#vw-body").addEventListener("wheel", e => {
+  if (!e.ctrlKey && !e.metaKey) return;
+  e.preventDefault();
+  const b = e.currentTarget.getBoundingClientRect();
+  vwSetZoom(vw.zoom * Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0025)), [e.clientX - b.left, e.clientY - b.top]);
+}, { passive: false });
+$("#vw-body").addEventListener("scroll", () => { if (vw.pages.length) vwPageInfo(); }, { passive: true });
+let vwPinch = null;
+$("#vw-body").addEventListener("touchstart", e => {
+  if (e.touches.length !== 2) return;
+  const [a, b] = e.touches;
+  vwPinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: vw.zoom };
+}, { passive: true });
+$("#vw-body").addEventListener("touchmove", e => {
+  if (!vwPinch || e.touches.length !== 2) return;
+  e.preventDefault();
+  const [a, b] = e.touches, r = e.currentTarget.getBoundingClientRect();
+  const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  vwSetZoom(vwPinch.z * d / vwPinch.d, [(a.clientX + b.clientX) / 2 - r.left, (a.clientY + b.clientY) / 2 - r.top]);
+}, { passive: false });
+$("#vw-body").addEventListener("touchend", e => { if (e.touches.length < 2) vwPinch = null; });
+// pele: velkot pārvieto lapu (PDF un attēliem)
+let vwDrag = null;
+$("#vw-body").addEventListener("pointerdown", e => {
+  const body = e.currentTarget;
+  if (e.pointerType !== "mouse" || e.button !== 0 || !body.classList.contains("pan")) return;
+  vwDrag = { x: e.clientX, y: e.clientY, l: body.scrollLeft, t: body.scrollTop, id: e.pointerId };
+});
+window.addEventListener("pointermove", e => {
+  if (!vwDrag || e.pointerId !== vwDrag.id) return;
+  const body = $("#vw-body");
+  if (!body.classList.contains("panning") && Math.hypot(e.clientX - vwDrag.x, e.clientY - vwDrag.y) < 4) return;
+  body.classList.add("panning");
+  body.scrollLeft = vwDrag.l - (e.clientX - vwDrag.x); body.scrollTop = vwDrag.t - (e.clientY - vwDrag.y);
+});
+window.addEventListener("pointerup", () => { vwDrag = null; $("#vw-body").classList.remove("panning"); });
+$("#viewer").addEventListener("keydown", e => {
+  if (e.ctrlKey || e.altKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if (e.key === "+" || e.key === "=") { e.preventDefault(); vwStep(1); }
+  else if (e.key === "-") { e.preventDefault(); vwStep(-1); }
+  else if (e.key === "0") { e.preventDefault(); $("#vw-pct").click(); }
+});
+
+/* poga "Likt Google Drive" */
+function vwDriveBtn() {
+  const b = $("#vw-drive"), d = STATUS.drive || {};
+  b.disabled = false;
+  b.textContent = d.connected ? "Likt Google Drive" : "Pieslēgt Google Drive";
+  b.title = d.connected ? "Augšupielādēt šo failu tavā Drive mapē “RTU estudijas”" : "Vispirms pieslēdz savu Google kontu";
+}
+async function vwDrive() {
+  const d = STATUS.drive || {};
+  if (!d.connected) {
+    if (confirm("Lai liktu failus Google Drive, jāpieslēdz Google konts. Pieslēgt tagad?")) postForm("/settings/google/connect");
+    return;
+  }
+  const b = $("#vw-drive"), p = vw.path;
+  b.disabled = true; b.textContent = "Augšupielādē…";
+  try {
+    const r = await post("/api/drive", { paths: [p] });
+    toast(r.message);
+    if (r.folder_url && STATUS.drive) STATUS.drive.folder_url = r.folder_url;
+    if (vw.path === p) b.textContent = "Ir Google Drive ✓";
+  } catch (e) {
+    toast(e.message, true);
+    if (vw.path === p) vwDriveBtn();
+  }
+}
+$("#vw-drive").addEventListener("click", vwDrive);
 
 /* ---------- iestatījumi ---------- */
 async function loadConfig() {

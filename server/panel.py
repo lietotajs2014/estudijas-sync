@@ -38,8 +38,8 @@ PANEL_HTML = Path(__file__).resolve().parent.parent / "estudijas_sync" / "web" /
 HELP_MD = Path(__file__).with_name("HELP.md")
 
 PANEL_CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; "
-             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
-             "img-src 'self' data: blob:; connect-src 'self'; form-action 'self' https://accounts.google.com; "
+             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; "
+             "img-src 'self' data: blob:; media-src 'self'; worker-src blob:; connect-src 'self'; form-action 'self' https://accounts.google.com; "
              "frame-ancestors 'none'; base-uri 'none'")
 
 
@@ -322,6 +322,10 @@ def api_forget(user: User = Depends(api_user), db: Session = Depends(get_db)):
     return {"ok": True}
 
 
+FILE_HEADERS = {"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
+                "Content-Security-Policy": "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:"}
+
+
 def _safe_file(user: User, rel: str) -> Path:
     base = user_dir(user.id).resolve()
     target = (base / rel).resolve()
@@ -336,8 +340,48 @@ def _safe_file(user: User, rel: str) -> Path:
 def api_file(path: str = "", download: int = 0, user: User = Depends(view_user)):
     target = _safe_file(user, path)
     return FileResponse(target, filename=target.name, content_disposition_type="attachment" if download else "inline",
-                        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
-                                 "Content-Security-Policy": "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:"})
+                        headers=FILE_HEADERS)
+
+
+@router.get("/api/preview")
+def api_preview(path: str = "", user: User = Depends(view_user)):
+    """Office faili skatītājam kā PDF (LibreOffice serverī, ar kešatmiņu)."""
+    from .preview import PreviewError, to_pdf
+
+    target = _safe_file(user, path)
+    try:
+        pdf = to_pdf(target, build_config(user).data_dir / "preview")
+    except PreviewError as e:
+        return JSONResponse({"error": str(e)}, 415)
+    return FileResponse(pdf, media_type="application/pdf", filename=target.stem + ".pdf",
+                        content_disposition_type="inline", headers=FILE_HEADERS)
+
+
+@router.post("/api/drive")
+def api_drive(body: dict = Body(...), user: User = Depends(api_user), db: Session = Depends(get_db)):
+    """“Likt Google Drive” no skatītāja: augšupielādē uzreiz (nevis caur worker rindu)."""
+    from .gdrive import send_paths
+
+    if not has_scope(user, DRIVE_SCOPE):
+        return JSONResponse({"ok": False, "error": "Google Drive nav pieslēgts. Pieslēdz to iestatījumos."}, 400)
+    paths = [str(p).strip().lstrip("/") for p in body.get("paths", []) if str(p).strip()][:50]
+    for rel in paths:
+        _safe_file(user, rel)
+    if not paths:
+        return JSONResponse({"ok": False, "error": "Nav norādīts fails"}, 400)
+    if not user.drive_enabled:
+        user.drive_enabled = True
+        db.commit()
+    try:
+        marked, missing, n = send_paths(user, build_config(user), paths)
+    except Exception as e:
+        log.exception("Drive (user %s)", user.id)
+        from estudijas_sync.gcal import friendly_error
+        return JSONResponse({"ok": False, "error": f"Google Drive: {friendly_error(e)}"}, 502)
+    if not marked:
+        return JSONResponse({"ok": False, "error": "Šis fails nav e-studiju failu sarakstā."}, 400)
+    return {"ok": True, "uploaded": n, "folder_url": folder_url(build_config(user)),
+            "message": "Ielikts Google Drive mapē “RTU estudijas”." if n else "Jau ir tavā Google Drive."}
 
 
 @router.post("/api/zip")
