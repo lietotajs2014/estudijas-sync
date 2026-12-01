@@ -60,9 +60,11 @@ def calendar_sync(user, cfg, view: dict) -> int:
     svc = _service(user, "calendar")
     state = State(cfg.data_dir / "state.json")
     dls, courses = gcal.deadlines_from_view(view, cfg.include_text_dates)
-    n = gcal.sync(cfg, state, dls, courses, datetime.now(ZoneInfo(cfg.timezone)), svc=svc)
-    state.save()
-    return n
+    try:
+        return gcal.sync(cfg, state, dls, courses, datetime.now(ZoneInfo(cfg.timezone)), svc=svc)
+    finally:
+        # vienmēr saglabā kalendāra ID (arī ja kāds notikums neizdevās), citādi nākamreiz top jauns kalendārs
+        state.save()
 
 
 def _q(s: str) -> str:

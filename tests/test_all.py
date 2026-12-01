@@ -426,3 +426,46 @@ if __name__ == "__main__":
         if name.startswith("test_"):
             fn()
             print("✔", name)
+
+
+def test_gcal_ensure_calendar_reuses_existing(tmp_path):
+    import pytest
+    from googleapiclient.errors import HttpError
+    from estudijas_sync import gcal
+    from estudijas_sync.config import State
+
+    class Resp(dict):
+        def __init__(self, status):
+            super().__init__(); self.status = status; self.reason = ""
+
+    class Req:
+        def __init__(self, fn): self.fn = fn
+        def execute(self): return self.fn()
+
+    class Svc:
+        def __init__(self, get_status):
+            self.get_status, self.inserted = get_status, 0
+        def calendars(self): return self
+        def calendarList(self): return self
+        def get(self, calendarId):
+            def f():
+                if self.get_status:
+                    raise HttpError(Resp(self.get_status), b"err")
+                return {"id": calendarId}
+            return Req(f)
+        def list(self, pageToken=None): return Req(lambda: {"items": []})
+        def insert(self, body):
+            self.inserted += 1
+            return Req(lambda: {"id": "new"})
+
+    class Cfg:
+        google_calendar_name, timezone = "RTU estudijas", "Europe/Riga"
+
+    st = State(tmp_path / "state.json"); st.data["gcal_calendar_id"] = "old"
+    assert gcal.ensure_calendar(Svc(None), Cfg, st) == "old"
+    svc = Svc(500)  # pārejoša kļūda — nedrīkst veidot jaunu kalendāru
+    with pytest.raises(HttpError):
+        gcal.ensure_calendar(svc, Cfg, st)
+    assert svc.inserted == 0 and st.data["gcal_calendar_id"] == "old"
+    svc = Svc(404)  # kalendārs izdzēsts — veido jaunu
+    assert gcal.ensure_calendar(svc, Cfg, st) == "new" and svc.inserted == 1

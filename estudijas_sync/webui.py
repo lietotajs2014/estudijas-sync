@@ -205,6 +205,7 @@ class App:
         try:
             svc = gcal.get_service(cfg, interactive=True)
             gcal.ensure_calendar(svc, cfg, st)
+            st.save()
         except gcal.GCalNotAuthorized:
             raise
         except Exception as e:

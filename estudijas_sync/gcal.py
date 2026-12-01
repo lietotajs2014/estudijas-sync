@@ -117,13 +117,17 @@ def deadlines_from_view(view: dict, include_text: bool) -> tuple[list[Deadline],
 
 
 def ensure_calendar(svc, cfg: Config, state: State) -> str:
+    from googleapiclient.errors import HttpError
+
     cid = state.data.get("gcal_calendar_id")
     if cid:
         try:
-            svc.calendars().get(calendarId=cid).execute()
+            _execute(svc.calendars().get(calendarId=cid))
             return cid
-        except Exception:
-            pass
+        except HttpError as e:
+            # tikai ja kalendārs tiešām izdzēsts; citas kļūdas (limits, 5xx, tīkls) — nevis jauns kalendārs
+            if e.resp.status not in (404, 410):
+                raise
     page = None
     while True:
         try:
