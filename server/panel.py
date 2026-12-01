@@ -22,8 +22,9 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
+from .claude_mcp import connector_url
 from .db import SessionLocal, User, get_db
 from .gdrive import folder_url, has_scope
 from .google_oauth import CALENDAR_SCOPE, DRIVE_SCOPE
@@ -110,7 +111,7 @@ def status_dict(user: User) -> dict:
                  "expired": bool(link and not link.valid)},
         "last_run": _iso(user.last_sync), "last_error": user.last_error,
         "job": job, "last_job": jobinfo.get("last_job"), "progress": progress,
-        "output_dir": "serverī (tikai atzīmētie faili)",
+        "output_dir": "serverī" if p["download_all"] else "serverī (tikai atzīmētie faili)",
         "account": {"email": user.email, "name": user.name},
         "test_mode": user.is_test,
         "rtu_email": p.get("rtu_email", ""),
@@ -121,6 +122,8 @@ def status_dict(user: User) -> dict:
         "google": {"connected": user.google is not None},
         "ics_download": f"{settings.base_url}/cal/{user.ics_secret}.ics?download=1",
         "ics_url": f"{settings.base_url}/cal/{user.ics_secret}.ics",
+        "claude_url": connector_url(user, object_session(user)),
+        "download_all": bool(p["download_all"]),
         "schedule": {"installed": True, "times": settings.schedule_times},
         "warnings": list((user.last_result or {}).get("warning_list") or []),
     }
@@ -202,7 +205,7 @@ def config_dict(user: User) -> dict:
         "other_groups": p["other_groups"], "exclude_courses": list(user.exclude_courses or []),
         "only_categories": list(p["only_categories"]), "lookahead_days": int(p["lookahead_days"]),
         "download_max_mb": float(p["download_max_mb"]), "include_text_dates": bool(p["include_text_dates"]),
-        "reminders_minutes": list(p["reminders_minutes"]),
+        "reminders_minutes": list(p["reminders_minutes"]), "download_all": bool(p["download_all"]),
         "drive_enabled": bool(user.drive_enabled and user.google), "output_dir": "serverī",
         "gcal_enabled": bool(p.get("gcal_enabled") and has_scope(user, CALENDAR_SCOPE)),
     }
@@ -232,7 +235,8 @@ def api_config_save(body: dict = Body(...), user: User = Depends(api_user), db: 
         if "exclude_courses" in body:
             user.exclude_courses = _coerce("list", body["exclude_courses"])[:30]
         for k, kind in (("other_groups", "other"), ("only_categories", "list"), ("lookahead_days", "int"),
-                        ("download_max_mb", "float"), ("include_text_dates", "bool"), ("reminders_minutes", "intlist")):
+                        ("download_max_mb", "float"), ("include_text_dates", "bool"), ("reminders_minutes", "intlist"),
+                        ("download_all", "bool")):
             if k in body:
                 p[k] = _coerce(kind, body[k])
         p["lookahead_days"] = max(7, min(int(p.get("lookahead_days", 150)), 400))

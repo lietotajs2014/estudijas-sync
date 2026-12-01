@@ -448,3 +448,87 @@ def test_drive_text_files(tmp_path):
     (tmp_path / ".estudijas-sync" / "_info").mkdir(parents=True)
     (tmp_path / ".estudijas-sync" / "_info" / "secret.md").write_text("x", encoding="utf-8")
     assert text_files(tmp_path) == ["UZDEVUMI.md", "termini.ics", "Fizika/_info/Lapas/A.md", "Fizika/_info/Paziņojumi.md"]
+
+
+def test_claude_connector(client, monkeypatch):
+    import zipfile as zf
+    from server.runner import build_config, user_dir
+
+    _, h = _panel(client, monkeypatch, "g-claude")
+    st = client.get("/api/status", headers=h).json()
+    assert st["download_all"] is True
+    url = st["claude_url"]
+    assert url.startswith("http://testserver/mcp/") and client.get("/api/status", headers=h).json()["claude_url"] == url
+    path = url.replace("http://testserver", "")
+    with SessionLocal() as db:
+        u = db.query(User).filter_by(google_sub="g-claude").one()
+        uid = u.id
+        assert build_config(u).auto_download is True
+
+    base = user_dir(uid)
+    (base / "Fizika" / "Lekcijas").mkdir(parents=True)
+    (base / "UZDEVUMI.md").write_text("# Kas jādara\n- MD1 līdz 05.12.", encoding="utf-8")
+    with zf.ZipFile(base / "Fizika" / "Lekcijas" / "L1.docx", "w") as z:
+        z.writestr("word/document.xml", '<w:document xmlns:w="x"><w:body><w:p><w:r><w:t>Ņūtona likumi</w:t></w:r></w:p>'
+                                        '<w:p><w:r><w:t>Otrā rinda</w:t></w:r></w:p></w:body></w:document>')
+    (base / ".estudijas-sync" / "secret.txt").write_text("x", encoding="utf-8")
+
+    def rpc(method, params=None, i=1):
+        return client.post(path, json={"jsonrpc": "2.0", "id": i, "method": method, "params": params or {}})
+
+    assert client.post("/mcp/" + "x" * 40, json={"jsonrpc": "2.0", "id": 1, "method": "ping"}).status_code == 404
+    r = rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t"}}).json()
+    assert r["result"]["protocolVersion"] == "2025-06-18" and "tools" in r["result"]["capabilities"]
+    assert client.post(path, json={"jsonrpc": "2.0", "method": "notifications/initialized"}).status_code == 202
+    names = {t["name"] for t in rpc("tools/list").json()["result"]["tools"]}
+    assert names == {"get_overview", "list_files", "read_file", "send_to_drive"}
+
+    call = lambda n, a: rpc("tools/call", {"name": n, "arguments": a}).json()["result"]  # noqa: E731
+    assert "MD1" in call("get_overview", {})["content"][0]["text"]
+    listing = call("list_files", {"course": "fiz"})["content"][0]["text"]
+    assert "Fizika/Lekcijas/L1.docx" in listing and "UZDEVUMI" not in listing and "secret" not in listing
+    t = call("read_file", {"path": "Fizika/Lekcijas/L1.docx"})
+    assert not t["isError"] and "Ņūtona likumi\nOtrā rinda" in t["content"][0]["text"]
+    assert call("read_file", {"path": ".estudijas-sync/secret.txt"})["isError"]
+    assert call("read_file", {"path": "../../etc/passwd"})["isError"]
+    assert call("send_to_drive", {"paths": ["Fizika/Lekcijas/L1.docx"]})["isError"]   # Google nav pieslēgts
+    assert client.get(path).status_code == 405
+
+    old = path
+    client.post("/settings/claude/reset", data={"csrf": h["X-Token"]}, follow_redirects=False)
+    new = client.get("/api/status", headers=h).json()["claude_url"].replace("http://testserver", "")
+    assert new != old and client.post(old, json={"jsonrpc": "2.0", "id": 1, "method": "ping"}).status_code == 404
+    assert client.post(new, json={"jsonrpc": "2.0", "id": 1, "method": "ping"}).json()["result"] == {}
+
+
+def test_drive_only_selected(tmp_path, monkeypatch):
+    from server import gdrive
+
+    class Files:
+        def __init__(self): self.created = []
+        def get(self, **k): return type("R", (), {"execute": lambda s: {"id": "x", "trashed": False}})()
+        def list(self, **k): return type("R", (), {"execute": lambda s: {"files": [{"id": "f"}]}})()
+        def create(self, body, media_body=None, fields=None):
+            if media_body is not None:
+                self.created.append(body["name"])
+            return type("R", (), {"execute": lambda s: {"id": "n"}})()
+
+    files = Files()
+    monkeypatch.setattr(gdrive, "_service", lambda user, api="drive": type("S", (), {"files": lambda s: files})())
+    import json as _j
+    out = tmp_path / "out"
+    data = out / ".estudijas-sync"
+    (out / "Fizika" / "Lekcijas").mkdir(parents=True)
+    (out / "Fizika" / "Mājas darbi").mkdir(parents=True)
+    data.mkdir()
+    (out / "Fizika" / "Lekcijas" / "L1.pdf").write_text("a")
+    (out / "Fizika" / "Lekcijas" / "L2.pdf").write_text("b")
+    (out / "Fizika" / "Mājas darbi" / "MD1.pdf").write_text("c")
+    (out / "UZDEVUMI.md").write_text("d")
+    (data / "state.json").write_text(_j.dumps({"files": {
+        "1": {"path": "Fizika/Lekcijas/L1.pdf"}, "2": {"path": "Fizika/Lekcijas/L2.pdf", "manual": True},
+        "3": {"path": "Fizika/Mājas darbi/MD1.pdf"}}}))
+    cfg = type("C", (), {"data_dir": data, "output_dir": out})()
+    user = type("U", (), {"drive_categories": []})()
+    gdrive.mirror(user, cfg)
+    assert sorted(files.created) == ["L2.pdf", "UZDEVUMI.md"]

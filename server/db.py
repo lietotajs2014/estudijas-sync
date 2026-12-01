@@ -43,7 +43,7 @@ class User(Base):
 
     # Google Drive
     drive_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
-    drive_categories: Mapped[list] = mapped_column(JSON, default=lambda: ["Mājas darbi"])
+    drive_categories: Mapped[list] = mapped_column(JSON, default=list)   # tukšs = tikai atzīmētie
 
     # sinhronizācijas stāvoklis
     sync_requested: Mapped[bool] = mapped_column(Boolean, default=False)

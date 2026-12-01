@@ -495,6 +495,8 @@ details.ics-more summary { cursor: pointer; color: var(--ink-soft); font-size: 1
 
         <div class="panel web-only" id="web-drive"></div>
 
+        <div class="panel web-only" id="web-claude"></div>
+
         <div class="panel pc-only">
           <h4>Google Drive</h4>
           <p class="note">Kopē izvēlētos failus uz mapi, ko sinhronizē Google Drive for desktop. Tā tie ir pieejami telefona Drive lietotnē un pārlūkā.</p>
@@ -1041,8 +1043,11 @@ async function loadFiles() {
   const dlLink = WEB ? (STATUS.drive && STATUS.drive.enabled ? "https://drive.google.com/drive/search?q=%22RTU%20estudijas%22" : "")
     : CONFIG && CONFIG.values.drive_link;
   if (WEB) $("#out-warn").style.color = "var(--ink-soft)";
-  if (WEB) $("#out-warn").textContent = "Netiek lejupielādēti automātiski. Atzīmē vajadzīgos un spied “Ielādēt atzīmētos”: tad tos var atvērt šeit"
-    + (STATUS.drive && STATUS.drive.enabled ? " un tie parādās tavā Google Drive mapē “RTU estudijas”." : " (vai ieslēdz Google Drive iestatījumos).");
+  if (WEB) $("#out-warn").textContent = STATUS.download_all
+    ? "Visi faili tiek glabāti serverī (var atvērt šeit un tos redz Claude)." + (STATUS.drive && STATUS.drive.enabled
+      ? " Uz Google Drive: atzīmē vajadzīgos un spied “Likt Drive”." : "")
+    : "Netiek lejupielādēti automātiski. Atzīmē vajadzīgos un spied “Ielādēt atzīmētos”: tad tos var atvērt šeit"
+      + (STATUS.drive && STATUS.drive.enabled ? " un tie parādās tavā Google Drive mapē “RTU estudijas”." : " (vai ieslēdz Google Drive iestatījumos).");
   $("#drive-link").hidden = !dlLink; if (dlLink) $("#drive-link").href = dlLink;
   buildFileFilters(); renderFiles();
   if (VIEW.generated) renderDeadlines();
@@ -1158,7 +1163,7 @@ function updateBulk() {
   const vis = visibleFiles();
   $("#sel-count").textContent = sel.size ? `Atzīmēti ${sel.size}` : `${vis.length} faili`;
   $("#dl-selected").disabled = !sel.size; $("#sel-clear").disabled = !sel.size;
-  if (WEB) { $("#dl-selected").textContent = "Ielādēt atzīmētos";
+  if (WEB) { $("#dl-selected").textContent = STATUS.download_all && STATUS.drive && STATUS.drive.enabled ? "Likt Drive" : "Ielādēt atzīmētos";
     $("#zip-selected").disabled = !(FD.files || []).some(f => sel.has(f.key) && fileState(f) === "here"); }
   $("#sel-all").checked = vis.length > 0 && vis.every(f => sel.has(f.key));
 }
@@ -1440,7 +1445,7 @@ function renderWebPanels() {
   const d = STATUS.drive || {}, g = STATUS.gcal || {}, box = $("#web-drive");
   if (box) {
     box.replaceChildren(el("h4", { text: "Google Drive" }),
-      el("p", { class: "note", text: "Pēc katras sinhronizācijas tavā Drive ir mape “RTU estudijas” ar kursu apakšmapēm. Faili, ko atzīmē un ielādē, nonāk tur, tātad arī telefona Drive lietotnē. Lapa redz tikai pašas izveidotās mapes un failus." }),
+      el("p", { class: "note", text: "Tavā Drive ir mape “RTU estudijas” ar kursu apakšmapēm un kopsavilkumiem (termiņi, paziņojumi). Dokumenti tur nonāk tikai tie, ko atzīmē un spied “Likt Drive” (vai palūdz Claude), tātad Drive nepiepildās. Lapa redz tikai pašas izveidotās mapes un failus." }),
       el("label", { class: "toggle" }, el("input", { type: "checkbox", name: "drive_enabled", checked: !!d.enabled, disabled: !d.connected,
         onchange: () => saveConfig().then(loadStatus) }), el("span", { text: "Likt failus Google Drive" })),
       el("div", { class: "row", style: "margin-top:10px" },
@@ -1449,6 +1454,24 @@ function renderWebPanels() {
           : googleBtn("Pieslēgt Google"),
         STATUS.google && STATUS.google.connected ? el("button", { class: "btn ghost small", type: "button",
           onclick: () => { if (confirm("Atvienot Google (Drive un kalendāru)?")) postForm("/settings/google/disconnect"); } }, "Atvienot Google") : null));
+  }
+  const cl = $("#web-claude");
+  if (cl && STATUS.claude_url) {
+    const wasOpen = !!(cl.querySelector("details") || {}).open;
+    const inp = el("input", { readonly: true, value: STATUS.claude_url, "aria-label": "Claude savienotāja saite", onfocus: e => e.target.select() });
+    cl.replaceChildren(el("h4", { text: "Claude" }),
+      el("p", { class: "note", text: "Pievieno šo lapu Claude kā savienotāju, un Claude varēs izlasīt tavus termiņus, jaunumus un visus kursu failus no servera (piem., “uztaisi kopsavilkumu par fizikas lekcijām”), kā arī pēc tava lūguma ielikt failus Drive." }),
+      el("label", { class: "toggle" }, el("input", { type: "checkbox", name: "download_all", checked: !!STATUS.download_all,
+        onchange: () => saveConfig().then(loadStatus) }), el("span", { text: "Glabāt visus failus serverī (ne tikai atzīmētos)" })),
+      el("div", { class: "copyrow", style: "margin-top:10px" }, inp, el("button", { class: "btn small", type: "button", onclick: () => copyText(STATUS.claude_url) }, "Kopēt")),
+      el("details", { class: "ics-more", open: wasOpen }, el("summary", { text: "Kā pievienot" }),
+        el("ol", { class: "note" },
+          el("li", { text: "claude.ai → Settings → Connectors → Add custom connector." }),
+          el("li", { text: "Nosaukums: RTU estudijas. URL: ielīmē saiti augstāk. Spied Add." }),
+          el("li", { text: "Sarunā (arī telefona lietotnē) ieslēdz savienotāju un jautā, piem., “Kas man jāiesniedz šonedēļ?”" })),
+        el("p", { class: "hint", text: "Saite ir slepena: kas to zina, redz tavus failus." }),
+        el("button", { class: "btn ghost small", type: "button", onclick: () => {
+          if (confirm("Nomainīt saiti? Vecā pārstās strādāt.")) postForm("/settings/claude/reset"); } }, "Nomainīt saiti")));
   }
   const cal = $("#web-cal");
   if (cal && STATUS.ics_url) {

@@ -25,6 +25,7 @@ from . import google_oauth
 from .crypto import encrypt
 from .db import GoogleLink, MoodleLink, PairingCode, User, get_db, init_db, utcnow
 from .panel import panel_page, router as panel_router
+from .claude_mcp import router as mcp_router
 from .testmode import router as test_router
 from .moodle_link import LinkError, inspect_account, inspect_session, normalize_cookies, parse_token_input
 from .runner import ics_path, load_view, user_dir
@@ -50,6 +51,7 @@ app.add_middleware(SessionMiddleware, secret_key=settings.secret_key or secrets.
                    https_only=settings.secure_cookies)
 app.mount("/static", StaticFiles(directory=str(HERE / "static")), name="static")
 app.include_router(panel_router)
+app.include_router(mcp_router)
 app.include_router(test_router)
 
 
@@ -397,7 +399,7 @@ def settings_submit(request: Request, program: str = Form(""), group: str = Form
     user.group = group.strip().lower().replace("grupa", "").replace("gr", "").strip(" .")[:10]
     user.extra_groups = _split(extra_groups)[:10]
     user.exclude_courses = _split(exclude_courses)[:30]
-    user.drive_categories = _split(drive_categories)[:15] or ["Mājas darbi"]
+    user.drive_categories = _split(drive_categories)[:15]   # tukšs = Drive tikai atzīmētie faili
     user.drive_enabled = bool(drive_enabled) and user.google is not None
     db.commit()
     flash(request, "Iestatījumi saglabāti.")
@@ -439,6 +441,16 @@ def ics_reset(request: Request, _=Depends(check_csrf), user: User = Depends(requ
     user.ics_secret = secrets.token_urlsafe(32)
     db.commit()
     flash(request, "Kalendāra saite nomainīta. Vecā vairs nestrādā — pievieno jauno Google Calendar.")
+    return RedirectResponse("/settings", 303)
+
+
+@app.post("/settings/claude/reset")
+def claude_reset(request: Request, _=Depends(check_csrf), user: User = Depends(require_user),
+                 db: Session = Depends(get_db)):
+    from .claude_mcp import reset_secret
+    reset_secret(user)
+    db.commit()
+    flash(request, "Claude savienotāja saite nomainīta. Vecā vairs nestrādā — claude.ai pievieno jauno.")
     return RedirectResponse("/settings", 303)
 
 

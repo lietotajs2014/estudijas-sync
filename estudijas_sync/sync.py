@@ -198,7 +198,8 @@ def sync_files(cfg: Config, src, files: list[FileItem], course_dirs: dict[int, P
                 row["status"] = "error"
                 prog.advance(item.filename)
                 continue
-            state.files[item.key] = {"version": item.version, "path": rel, "downloaded": now_iso}
+            state.files[item.key] = {"version": item.version, "path": rel, "downloaded": now_iso,
+                                     **({"manual": True} if entry and entry.get("manual") else {})}
             row.update(status="downloaded", path=rel, downloaded_at=now_iso)
             if item.modtype == "assign" and item.page_url:
                 _shortcut(path.parent / "Atvērt uzdevumu estudijās.url", item.page_url)

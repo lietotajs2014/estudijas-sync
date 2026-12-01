@@ -1,7 +1,7 @@
 """Augšupielāde lietotāja Google Drive caur API (scope drive.file).
 
 Drive mapē "RTU estudijas" tiek atspoguļota tā pati struktūra kā darbvirsmas versijā
-(<kurss>/<kategorija>/...). Tiek augšupielādētas tikai izvēlētās kategorijas (noklusējumā Mājas darbi).
+(<kurss>/<kategorija>/...). Tiek augšupielādēti tikai atzīmētie faili un (ja norādītas) izvēlētās kategorijas.
 Vienmēr tiek augšupielādēti arī teksta kopsavilkumi (UZDEVUMI.md, JAUNUMI.md, termini.ics un kursu
 _info/*.md: termiņi, paziņojumi, konsultācijas), lai tos var izlasīt, piemēram, Claude caur Drive.
 Kas jau augšupielādēts, glabājas <lietotāja mape>/.estudijas-sync/drive_index.json.
@@ -135,8 +135,9 @@ def mirror(user, cfg) -> int:
         wanted: list[str] = []
         for entry in state.files.values():
             rel = entry.get("path")
-            # pašu atzīmētie (web lapā "Ielādēt atzīmētos") — vienmēr; pārējie pēc kategorijām
-            if not rel or (cats and not entry.get("manual") and file_category(rel).casefold() not in cats):
+            # pašu atzīmētie (web lapā "Ielādēt atzīmētos" / Claude send_to_drive) — vienmēr;
+            # pārējie tikai, ja lietotājs iestatījumos norādījis kategorijas (tukšs = nekas cits)
+            if not rel or not (entry.get("manual") or (cats and file_category(rel).casefold() in cats)):
                 continue
             wanted.append(rel)
         wanted += [r for r in text_files(cfg.output_dir) if r not in wanted]
