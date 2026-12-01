@@ -348,12 +348,6 @@ def run_sync(cfg: Config, redownload: bool = False, no_calendar: bool = False, p
     write_digest(out, now, info.get("fullname", ""), by_id, moodle, text_dl, report, warnings, names,
                  changes_md, ch.previous_run, others, describe_filter(cfg, matchers),
                  cfg.drive_link if cfg.drive_enabled else "")
-    if cfg.notify:
-        note = chg.notification(ch, by_id)
-        if note:
-            from .notify import send
-            send(*note, open_path=out / chg.CHANGELOG)
-
     drive_copied: list[str] = []
     if cfg.drive_enabled:
         try:

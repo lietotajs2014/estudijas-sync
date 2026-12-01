@@ -182,19 +182,6 @@ def render_console(ch: Changes, courses: dict[int, Course]) -> str:
     return "\n".join(out)
 
 
-def notification(ch: Changes, courses: dict[int, Course]) -> tuple[str, str] | None:
-    if ch.empty or ch.first_run:
-        return None
-    title = "RTU estudijas: " + ", ".join(ch.counts()[:3])
-    lines = [f"{d.kind} {_label(d, courses)}{d.title} → {_fmt(d.due)}" for d in ch.new_deadlines]
-    lines += [f"Termiņš mainīts: {d.title} → {_fmt(d.due)}" for d, _ in ch.moved]
-    lines += [f"Vērtējums: {d.title} — {d.status}" for d in ch.graded]
-    lines += [f"Paziņojums: {t.title}" for t in ch.announcements]
-    if ch.new_files and len(lines) < 3:
-        lines.append(f"{len(ch.new_files)} jauni faili")
-    body = "\n".join(lines[:4]) + ("\n…" if len(lines) > 4 else "")
-    return title, body
-
 
 def append_changelog(out: Path, ch: Changes, md_lines: list[str]) -> None:
     """JAUNUMI.md — visu palaišanu jaunumi, jaunākie augšā. Palaišanas bez izmaiņām netiek rakstītas."""

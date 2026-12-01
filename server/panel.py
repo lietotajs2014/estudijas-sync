@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 import logging
 import secrets
 import zipfile
@@ -70,7 +71,7 @@ def view_user(request: Request, db: Session = Depends(get_db)) -> User:
 
 
 def panel_page(request: Request, csrf: str) -> HTMLResponse:
-    html = PANEL_HTML.read_text(encoding="utf-8").replace("__TOKEN__", csrf).replace("__MODE__", "web")
+    html = PANEL_HTML.read_text(encoding="utf-8").replace("__TOKEN__", csrf)
     return HTMLResponse(html, headers={"Content-Security-Policy": PANEL_CSP, "Cache-Control": "no-store"})
 
 
@@ -213,6 +214,32 @@ def config_dict(user: User) -> dict:
     return {"values": vals, "categories": list(dict.fromkeys(cats))}
 
 
+def _coerce(kind: str, v):
+    """Iestatījumu vērtību pārbaude un normalizēšana."""
+    if kind == "bool":
+        return bool(v)
+    if kind == "int":
+        return int(v)
+    if kind == "float":
+        return float(v)
+    if kind == "upper":
+        return str(v).strip().upper()
+    if kind == "group":
+        return str(v).strip().lower().replace("grupa", "").replace("gr", "").strip(" .")
+    if kind == "other":
+        v = str(v).strip().lower()
+        if v not in ("skip", "folder", "keep"):
+            raise ValueError("other_groups jābūt skip/folder/keep")
+        return v
+    if kind in ("list", "intlist"):
+        items = v if isinstance(v, list) else re.split(r"[,\n]", str(v))
+        items = [str(x).strip() for x in items if str(x).strip()]
+        if kind == "intlist":
+            return [int(x) for x in items]
+        return items
+    return str(v).strip()
+
+
 @router.get("/api/config")
 def api_config(user: User = Depends(api_user)):
     return config_dict(user)
@@ -220,8 +247,6 @@ def api_config(user: User = Depends(api_user)):
 
 @router.post("/api/config")
 def api_config_save(body: dict = Body(...), user: User = Depends(api_user), db: Session = Depends(get_db)):
-    from estudijas_sync.webui import _coerce
-
     try:
         p = dict(user.prefs or {})
         if "email" in body:

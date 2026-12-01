@@ -44,18 +44,10 @@ skip_extensions = [".mp4", ".mkv", ".avi", ".mov", ".wmv"]
 lookahead_days = 365
 lookback_days = 365
 
-# Paziņojums (Windows/macOS/Linux/Termux), ja kopš iepriekšējās reizes kaut kas mainījies.
-# Visi jaunumi tiek rakstīti arī JAUNUMI.md un UZDEVUMI.md augšā.
-notify = true
-
 # Ja sinhronizējot estudiju sesija ir beigusies, atvērt redzamu pārlūka logu, kur ievadīt paroli
 # un redzēt/apstiprināt Microsoft Authenticator kodu (arī automātiskajās palaišanās).
 # false = neatvērt, tikai brīdināt UZDEVUMI.md un paziņojumā.
 login_popup = true
-
-[schedule]
-# Automātiskās palaišanas laiki (install-schedule)
-times = ["07:30", "19:30"]
 
 [calendar]
 ics = true                       # izvades mapē raksta termini.ics

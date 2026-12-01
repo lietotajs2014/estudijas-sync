@@ -14,7 +14,6 @@ from sqlalchemy import select
 
 from .db import MoodleLink, SessionLocal, User, init_db
 from .runner import FileProgress, download_for_user, sync_user
-from .settings import settings
 
 log = logging.getLogger("worker")
 _stop = False

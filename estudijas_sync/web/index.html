@@ -124,8 +124,6 @@ h3:first-child { margin-top: 0; }
 .chip[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--sheet); }
 .offline { position: sticky; top: 0; z-index: 20; background: var(--bad); color: #fff; padding: 10px 16px; text-align: center; font-weight: 500; }
 .offline[hidden] { display: none; }
-.gcal-warn { margin: 8px 0 0; color: var(--bad); font-weight: 500; }
-.gcal-warn[hidden] { display: none; }
 .linkish { background: none; border: 0; padding: 0; color: var(--md); cursor: pointer; font: inherit; text-decoration: underline; }
 .small-link { font-size: 14px; margin-top: 4px; display: inline-block; }
 .tl-more.linkish { font-size: 12px; margin-top: 4px; display: block; }
@@ -288,8 +286,6 @@ footer button.link { background: none; border: 0; color: var(--md); cursor: poin
   .dl .side { grid-column: 2; text-align: left; }
 }
 /* web lapa (estudijas.lodelo.de): darbvirsmas lietas paslēptas, dažas tikai webā */
-.web .pc-only { display: none !important; }
-html:not(.web) .web-only { display: none !important; }
 dialog#msdlg { padding: 22px 26px 24px; }
 .ms-steps { display: flex; gap: 6px; list-style: none; padding: 0; margin: 4px 0 18px; font-size: 13px; color: var(--ink-soft); }
 .ms-steps li { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; padding-top: 8px; border-top: 3px solid var(--line); }
@@ -331,15 +327,13 @@ details.ics-more summary { cursor: pointer; color: var(--ink-soft); font-size: 1
 </style>
 </head>
 <body>
-<div class="offline" id="offline" hidden role="alert"><span class="pc-only">Savienojums ar programmu pazudis. Pārbaudi, vai <b>start.bat</b> logs ir atvērts; ja nav, palaid to vēlreiz un pārlādē šo lapu.</span><span class="web-only">Nav savienojuma ar serveri. Pārbaudi internetu; lapa mēģinās vēlreiz pati.</span></div>
+<div class="offline" id="offline" hidden role="alert"><span>Nav savienojuma ar serveri. Pārbaudi internetu; lapa mēģinās vēlreiz pati.</span></div>
 <div class="sheet-top">
   <div class="wrap">
     <div class="head">
       <div class="brand">
         <h1>RTU estudijas</h1>
         <p id="subtitle">Termiņi, materiāli un jaunumi no estudijas.rtu.lv</p>
-        <p id="gcal-warn" class="gcal-warn" hidden>Google Calendar savienojums beidzies.
-          <button class="linkish" type="button" id="gcal-reconnect">Savienot no jauna</button></p>
       </div>
       <div class="stamp" aria-label="Statuss">
         <div><small>Students</small><b id="st-user">—</b></div>
@@ -407,10 +401,8 @@ details.ics-more summary { cursor: pointer; color: var(--ink-soft); font-size: 1
     <!-- FAILI -->
     <section data-panel="faili" hidden>
       <div class="where">
-        <div><small class="pc-only">Faili tiek saglabāti mapē</small><small class="web-only">Faili</small><b id="out-path">—</b><span id="out-warn"></span></div>
+        <div><small>Faili</small><b id="out-path">—</b><span id="out-warn"></span></div>
         <div class="row">
-          <button class="btn small pc-only" id="open-out" type="button">Atvērt mapi</button>
-          <button class="btn ghost small pc-only" id="goto-folder" type="button">Mainīt mapi</button>
           <a class="btn ghost small" id="drive-link" target="_blank" rel="noopener" hidden>Atvērt Google Drive</a>
         </div>
       </div>
@@ -420,7 +412,7 @@ details.ics-more summary { cursor: pointer; color: var(--ink-soft); font-size: 1
         <div class="field"><label for="ff-status">Statuss</label>
           <select id="ff-status">
             <option value="open">Neizpildītie</option><option value="donetask">Izpildītie</option><option value="">Visi</option>
-            <option value="notdl">Nav lejupielādēti</option><option value="missing" class="pc-only">Nav mapē</option><option value="other">Citām grupām</option>
+            <option value="notdl">Nav lejupielādēti</option><option value="other">Citām grupām</option>
           </select></div>
         <div class="field grow"><label for="ff-q">Meklēt</label><input id="ff-q" type="search" placeholder="Faila, tēmas vai sadaļas nosaukums"></div>
       </div>
@@ -430,7 +422,7 @@ details.ics-more summary { cursor: pointer; color: var(--ink-soft); font-size: 1
         <span class="muted" id="sel-count"></span>
         <span style="flex:1"></span>
         <button class="btn small" id="dl-selected" type="button" disabled>Lejupielādēt atzīmētos</button>
-        <button class="btn ghost small web-only" id="zip-selected" type="button" disabled>Saglabāt ZIP</button>
+        <button class="btn ghost small" id="zip-selected" type="button" disabled>Saglabāt ZIP</button>
         <button class="btn ghost small" id="sel-clear" type="button" disabled>Notīrīt</button>
       </div>
       <div id="files"></div>
@@ -446,8 +438,7 @@ details.ics-more summary { cursor: pointer; color: var(--ink-soft); font-size: 1
           <div class="form-grid">
             <div class="field"><label for="f-email">RTU e-pasts</label>
               <input type="email" id="f-email" name="email" placeholder="vards.uzvards@edu.rtu.lv">
-              <div class="hint pc-only">Aizpilda Microsoft pieteikšanās logu. Parole netiek prasīta un nekur netiek glabāta.</div>
-              <div class="hint web-only">Ar to sākas RTU pieteikšanās. Paroli lapa nesaglabā.</div></div>
+              <div class="hint">Ar to sākas RTU pieteikšanās. Paroli lapa nesaglabā.</div></div>
             <div class="field"><label for="f-program">Studiju programma</label>
               <input type="text" id="f-program" name="program" placeholder="RMCE0"></div>
             <div class="field"><label for="f-group">Grupa</label>
@@ -462,98 +453,39 @@ details.ics-more summary { cursor: pointer; color: var(--ink-soft); font-size: 1
         </div>
 
         <div class="panel">
-          <h4><span class="pc-only">Faili datorā</span><span class="web-only">Faili</span></h4>
-          <p class="note web-only">Lapa dokumentus automātiski nelejupielādē: cilnē Faili redzams viss, kas ir estudijās, un serveris ielādē tikai tos, ko atzīmē.</p>
-          <div class="field folder-field pc-only">
-            <label for="f-out">Mape, kurā tiek lejupielādēti faili</label>
-            <div class="folder-row">
-              <input type="text" id="f-out" data-ignore="1" spellcheck="false" placeholder="D:/RTU estudijas">
-              <button class="btn ghost small" type="button" id="pick-folder">Izvēlēties…</button>
-              <button class="btn ghost small" type="button" id="open-out2">Atvērt</button>
-            </div>
-            <div class="hint">Izvēlies mapi vai ieraksti ceļu. Pēc tam izlem, ko darīt ar jau lejupielādētajiem failiem.</div>
-            <div class="move-box" id="move-box" hidden>
-              <p>Mainīt mapi uz <b id="move-to"></b>?</p>
-              <div class="row">
-                <button class="btn small" type="button" data-mode="move">Pārvietot esošos failus</button>
-                <button class="btn ghost small" type="button" data-mode="redownload">Lejupielādēt no jauna</button>
-                <button class="btn ghost small" type="button" id="move-cancel">Atcelt</button>
-              </div>
-              <p class="hint">"Pārvietot" pārnes jau lejupielādētos failus, kopsavilkumus un kursu piezīmes. "Lejupielādēt no jauna" vecos atstāj, kur ir, un nākamajā sinhronizācijā visu lejupielādē jaunajā mapē.</p>
-            </div>
-          </div>
+          <h4><span>Faili</span></h4>
+          <p class="note">Lapa dokumentus automātiski nelejupielādē: cilnē Faili redzams viss, kas ir estudijās, un serveris ielādē tikai tos, ko atzīmē.</p>
           <div class="form-grid" style="margin-top:14px">
             <div class="field"><label for="f-max">Maksimālais faila izmērs, MB</label>
               <input type="number" id="f-max" name="download_max_mb" min="1"></div>
             <div class="field"><label for="f-excl">Izslēgtie kursi</label>
               <textarea id="f-excl" name="exclude_courses" placeholder="Viens nosaukums vai tā daļa katrā rindā"></textarea></div>
           </div>
-          <div class="field pc-only" style="margin-top:14px"><label>Lejupielādēt kategorijas</label>
-            <div class="cats" id="only-cats"></div>
-            <div class="hint">Ja nekas nav atzīmēts, tiek lejupielādēts viss.</div></div>
         </div>
 
-        <div class="panel web-only" id="web-drive"></div>
+        <div class="panel" id="web-drive"></div>
 
-        <div class="panel web-only" id="web-claude"></div>
+        <div class="panel" id="web-claude"></div>
 
-        <div class="panel pc-only">
-          <h4>Google Drive</h4>
-          <p class="note">Kopē izvēlētos failus uz mapi, ko sinhronizē Google Drive for desktop. Tā tie ir pieejami telefona Drive lietotnē un pārlūkā.</p>
-          <label class="toggle"><input type="checkbox" name="drive_enabled" id="f-drive"> <span>Kopēt uz Drive</span></label>
-          <div class="form-grid" style="margin-top:12px">
-            <div class="field"><label for="f-dfolder">Drive mape</label>
-              <input type="text" id="f-dfolder" name="drive_folder" placeholder="G:/My Drive/RTU estudijas">
-              <div class="row"><button class="btn ghost small" type="button" id="detect-drive">Atrast Drive mapi</button></div>
-              <div class="suggest" id="drive-suggest"></div></div>
-            <div class="field"><label for="f-dlink">Saite uz šo mapi Google Drive</label>
-              <input type="text" id="f-dlink" name="drive_link" placeholder="https://drive.google.com/drive/folders/…">
-              <div class="hint">drive.google.com atver mapi, spied "Share" un "Copy link". Saite parādīsies panelī un UZDEVUMI.md.</div></div>
-            <div class="field"><label>Ko kopēt</label>
-              <div class="cats" id="drive-cats"></div>
-              <label class="toggle" style="margin-top:10px"><input type="checkbox" name="drive_include_digest"> <span>Arī UZDEVUMI.md, JAUNUMI.md un termini.ics</span></label></div>
-          </div>
-        </div>
 
         <div class="panel">
           <h4>Kalendārs</h4>
-          <div class="web-only" id="web-cal"></div>
+          <div id="web-cal"></div>
           <div class="form-grid">
-            <div class="pc-only">
-              <label class="toggle"><input type="checkbox" name="google" id="f-google"> <span>Google Calendar
-                <span class="hint muted" style="display:block;font-size:13px">Atsevišķā kalendārā, atjaunojas automātiski, redzams telefonā.</span></span></label>
-            </div>
             <div>
-              <label class="toggle pc-only"><input type="checkbox" name="ics"> <span>termini.ics fails
-                <span class="hint muted" style="display:block;font-size:13px">Importēšanai Outlook vai Apple kalendārā.</span></span></label>
               <label class="toggle" style="margin-top:10px"><input type="checkbox" name="include_text_dates"> <span>Arī datumi no paziņojumiem</span></label>
             </div>
-            <div class="field pc-only"><label for="f-calname">Kalendāra nosaukums</label>
-              <input type="text" id="f-calname" name="google_calendar_name"></div>
             <div class="field"><label>Atgādinājumi pirms termiņa</label>
               <div class="rem-list" id="rem-list"></div>
               <button class="btn ghost small" type="button" id="rem-add">+ Pievienot atgādinājumu</button>
               <div class="hint">Dienas, stundas, minūtes pirms termiņa. Google kalendārā tiek likti tuvākie 5 (Google ierobežojums), līdz 28 dienām.</div></div>
           </div>
-          <div class="field pc-only" style="margin-top:16px"><label for="f-creds">Google credentials.json atrašanās vieta</label>
-            <div class="folder-row">
-              <input type="text" id="f-creds" name="google_credentials" spellcheck="false" placeholder="C:/Users/…/Downloads/client_secret_….json">
-              <button class="btn ghost small" type="button" id="pick-creds">Izvēlēties failu…</button>
-            </div>
-            <div class="hint">Google OAuth klienta fails (Desktop app tips). Izvēlies, kur tas atrodas datorā, vai augšupielādē to. Kā to iegūt, skat. cilnē Instrukcija.</div>
-            <div class="row" id="gcal-row"></div></div>
         </div>
 
         <div class="panel">
-          <h4><span class="pc-only">Automātiskā sinhronizācija un paziņojumi</span><span class="web-only">Termiņi</span></h4>
-          <p class="note web-only">Serveris pats nesinhronizē — spied “Sinhronizēt tagad”, kad gribi atjaunot datus.</p>
+          <h4><span>Termiņi</span></h4>
+          <p class="note">Serveris pats nesinhronizē — spied “Sinhronizēt tagad”, kad gribi atjaunot datus.</p>
           <div class="form-grid">
-            <div class="field pc-only"><label for="f-times">Laiki</label>
-              <input type="text" id="f-times" name="schedule_times" placeholder="07:30, 19:30">
-              <div class="row"><span id="sched-state"></span><button class="btn ghost small" type="button" id="sched-btn"></button></div></div>
-            <div class="pc-only">
-              <label class="toggle"><input type="checkbox" name="notify"> <span>Paziņojums, ja kaut kas jauns</span></label>
-            </div>
             <div class="field"><label for="f-look">Termiņi uz priekšu, dienas</label>
               <input type="number" id="f-look" name="lookahead_days" min="7"></div>
           </div>
@@ -563,7 +495,6 @@ details.ics-more summary { cursor: pointer; color: var(--ink-soft); font-size: 1
           <button class="btn" type="submit">Saglabāt iestatījumus</button>
           <span class="muted" id="save-state"></span>
           <span style="flex:1"></span>
-          <button class="btn ghost small pc-only" type="button" id="open-config">Atvērt config.toml</button>
         </div>
       </form>
     </section>
@@ -579,7 +510,6 @@ details.ics-more summary { cursor: pointer; color: var(--ink-soft); font-size: 1
       <h3 id="help-log">Žurnāls</h3>
       <div class="filters">
         <button class="btn small ghost" type="button" id="reload-log">Atjaunot</button>
-        <button class="btn small ghost pc-only" type="button" id="open-data">Atvērt datu mapi</button>
       </div>
       <div id="lastjob"></div>
       <pre class="log" id="log"></pre>
@@ -588,9 +518,8 @@ details.ics-more summary { cursor: pointer; color: var(--ink-soft); font-size: 1
 
   <footer>
     <span id="ver"></span>
-    <button class="link pc-only" type="button" id="btn-update">Atjaunināt no GitHub</button>
-    <a class="link web-only" href="/privacy">Privātums</a>
-    <button class="link web-only" type="button" id="btn-logout">Iziet</button>
+    <a class="link" href="/privacy">Privātums</a>
+    <button class="link" type="button" id="btn-logout">Iziet</button>
     <button class="link" type="button" id="theme">Mainīt tēmu</button>
   </footer>
 </div>
@@ -617,8 +546,7 @@ details.ics-more summary { cursor: pointer; color: var(--ink-soft); font-size: 1
 <script>
 "use strict";
 const TOKEN = "__TOKEN__";
-const WEB = "__MODE__" === "web";   // web lapa (estudijas.lodelo.de): serveris aizvieto ar "web"
-if (WEB) document.documentElement.classList.add("web");
+document.documentElement.classList.add("web");
 const KIND = {
   KD: "var(--kd)", "Eksāmens": "var(--kd)", Tests: "var(--test)", MD: "var(--md)",
   LD: "var(--ld)", PD: "var(--ld)", "Termiņš": "var(--muted)", Uzdevums: "var(--muted)", Notikums: "var(--other)"
@@ -641,10 +569,7 @@ const el = (tag, attrs = {}, ...kids) => {
   return e;
 };
 
-if (WEB) $$(".pc-only").forEach(x => x.remove());   // darbvirsmas lietas webā nav vajadzīgas
-
-const OFFLINE_MSG = WEB ? "Nav savienojuma ar serveri. Pārbaudi internetu un mēģini vēlreiz."
-  : "Panelis nesasniedz programmu. Pārbaudi, vai start.bat logs ir atvērts (ja nav, palaid start.bat vēlreiz), un pārlādē šo lapu.";
+const OFFLINE_MSG = "Nav savienojuma ar serveri. Pārbaudi internetu un mēģini vēlreiz.";
 async function api(path, opts = {}) {
   let r;
   try {
@@ -655,8 +580,8 @@ async function api(path, opts = {}) {
   }
   setOffline(false);
   if (r.status === 401) {
-    if (WEB) { setTimeout(() => location.reload(), 2500); throw new Error("Sesija beigusies, pārlādēju lapu…"); }
-    throw new Error("Panelis ir pārstartēts. Pārlādē lapu (F5).");
+    setTimeout(() => location.reload(), 2500);
+    throw new Error("Sesija beigusies, pārlādēju lapu…");
   }
   const ct = r.headers.get("content-type") || "";
   const data = ct.includes("json") ? await r.json() : await r.text();
@@ -806,16 +731,10 @@ async function loadStatus() {
     renderLastJob();
   }
   renderAccount();
-  if (WEB) {
-    renderWebPanels();
-    if (!msAutoShown && !s.auth.mode) { msAutoShown = true; setTimeout(openMsLogin, 300); }
-    if (s.flash) { toast(s.flash.msg, s.flash.kind === "err"); }
-    if (s.tab) showTab(s.tab);
-  } else {
-    renderSchedule();
-    $("#gcal-warn").hidden = !(CONFIG && CONFIG.values.google && STATUS.google_credentials && !STATUS.google_token);
-    if (CONFIG) renderGcalRow();
-  }
+  renderWebPanels();
+  if (!msAutoShown && !s.auth.mode) { msAutoShown = true; setTimeout(openMsLogin, 300); }
+  if (s.flash) { toast(s.flash.msg, s.flash.kind === "err"); }
+  if (s.tab) showTab(s.tab);
   clearTimeout(pollTimer);
   pollTimer = setTimeout(loadStatus, busy ? 800 : 8000);
 }
@@ -909,11 +828,10 @@ function dlRow(d) {
 function renderDeadlines() {
   const list = $("#dl-list"); list.replaceChildren();
   if (!STATUS.auth || !STATUS.auth.mode) {
-    const expired = WEB && STATUS.auth && STATUS.auth.expired;
+    const expired = STATUS.auth && STATUS.auth.expired;
     list.append(el("div", { class: "empty" },
       el("p", { text: expired ? "E-studiju piekļuve beigusies. Piesakies ar RTU kontu no jauna — pietiek ar telefonu."
-        : WEB ? "Piesakies ar savu RTU kontu, lai lapa varētu nolasīt tavas estudijas. Dators nav vajadzīgs."
-        : "Vispirms piesakies ar savu RTU kontu." }),
+        : "Piesakies ar savu RTU kontu, lai lapa varētu nolasīt tavas estudijas. Dators nav vajadzīgs." }),
       el("button", { class: "btn", type: "button", onclick: startLogin }, expired ? "Pieteikties no jauna" : "Pieteikties")));
     $("#cnt-dl").textContent = ""; return;
   }
@@ -1009,9 +927,8 @@ function deadlineOrder(a, b) {
   if ((ta >= now) !== (tb >= now)) return ta >= now ? -1 : 1;   // gaidāmie vispirms
   return ta >= now ? ta - tb : tb - ta;                          // tuvākie augšā, pagājušie — jaunākie augšā
 }
-const ST_LABEL = WEB ? { here: "ielādēts", missing: "nav serverī", notdl: "estudijās", other: "citai grupai", error: "kļūda" }
-  : { here: "ir mapē", missing: "nav mapē", notdl: "nav lejupielādēts", other: "citai grupai", error: "kļūda" };
-const DL_WORD = WEB ? "Ielādēt" : "Lejupielādēt";
+const ST_LABEL = { here: "ielādēts", missing: "nav serverī", notdl: "estudijās", other: "citai grupai", error: "kļūda" };
+const DL_WORD = "Ielādēt";
 function fileState(f) {
   if (f.status === "downloaded") return f.exists ? "here" : "missing";
   if (f.status === "other" || f.other_group) return f.status === "downloaded" ? "here" : "other";
@@ -1036,14 +953,9 @@ function relatedFiles(d) {
 async function loadFiles() {
   try { FD = await api("/api/files"); } catch (e) { FD = { files: [], output_dir: "" }; }
   $("#out-path").textContent = FD.output_dir || STATUS.output_dir || "—";
-  const here = FD.files.filter(f => fileState(f) === "here").length;
-  const missing = FD.files.filter(f => fileState(f) === "missing").length;
-  $("#out-warn").textContent = !FD.exists ? "Šī mape vēl neeksistē. Tā tiks izveidota pirmajā sinhronizācijā."
-    : missing ? `${missing} lejupielādēti faili šajā mapē nav atrodami (izdzēsti vai pārvietoti). Atzīmē tos un lejupielādē vēlreiz.` : "";
-  const dlLink = WEB ? (STATUS.drive && STATUS.drive.enabled ? "https://drive.google.com/drive/search?q=%22RTU%20estudijas%22" : "")
-    : CONFIG && CONFIG.values.drive_link;
-  if (WEB) $("#out-warn").style.color = "var(--ink-soft)";
-  if (WEB) $("#out-warn").textContent = STATUS.download_all
+  const dlLink = STATUS.drive && STATUS.drive.enabled ? "https://drive.google.com/drive/search?q=%22RTU%20estudijas%22" : "";
+  $("#out-warn").style.color = "var(--ink-soft)";
+  $("#out-warn").textContent = STATUS.download_all
     ? "Visi faili tiek glabāti serverī (var atvērt šeit un tos redz Claude)." + (STATUS.drive && STATUS.drive.enabled
       ? " Uz Google Drive: atzīmē vajadzīgos un spied “Likt Drive”." : "")
     : "Netiek lejupielādēti automātiski. Atzīmē vajadzīgos un spied “Ielādēt atzīmētos”: tad tos var atvērt šeit"
@@ -1118,8 +1030,7 @@ function fileRow(f, fdl, seq) {
     onchange: e => { e.target.checked ? sel.add(f.key) : sel.delete(f.key); tr.classList.toggle("sel", e.target.checked); updateBulk(); } });
   const act = st === "here"
     ? [el("button", { class: "btn ghost small", type: "button", onclick: () => openPath(f.path) }, "Atvērt"),
-       WEB ? el("a", { class: "btn ghost small", href: fileUrl(f.path, true) }, "Saglabāt")
-         : el("button", { class: "btn ghost small", type: "button", onclick: () => reveal(f.path) }, "Parādīt mapē")]
+       el("a", { class: "btn ghost small", href: fileUrl(f.path, true) }, "Saglabāt")]
     : [el("button", { class: "btn ghost small", type: "button", onclick: () => downloadKeys([f.key]) }, DL_WORD)];
   const tr = el("tr", { class: sel.has(f.key) ? "sel" : "" },
     el("td", { class: "c" }, cb),
@@ -1163,15 +1074,14 @@ function updateBulk() {
   const vis = visibleFiles();
   $("#sel-count").textContent = sel.size ? `Atzīmēti ${sel.size}` : `${vis.length} faili`;
   $("#dl-selected").disabled = !sel.size; $("#sel-clear").disabled = !sel.size;
-  if (WEB) { $("#dl-selected").textContent = STATUS.download_all && STATUS.drive && STATUS.drive.enabled ? "Likt Drive" : "Ielādēt atzīmētos";
-    $("#zip-selected").disabled = !(FD.files || []).some(f => sel.has(f.key) && fileState(f) === "here"); }
+  $("#dl-selected").textContent = STATUS.download_all && STATUS.drive && STATUS.drive.enabled ? "Likt Drive" : "Ielādēt atzīmētos";
+  $("#zip-selected").disabled = !(FD.files || []).some(f => sel.has(f.key) && fileState(f) === "here");
   $("#sel-all").checked = vis.length > 0 && vis.every(f => sel.has(f.key));
 }
 async function downloadKeys(keys) {
-  try { await post("/api/download", { keys }); toast(`${WEB ? "Ielādē" : "Lejupielādē"} ${keys.length} ${keys.length === 1 ? "failu" : "failus"}…`); setTimeout(loadStatus, 200); }
+  try { await post("/api/download", { keys }); toast(`Ielādē ${keys.length} ${keys.length === 1 ? "failu" : "failus"}…`); setTimeout(loadStatus, 200); }
   catch (e) { toast(e.message, true); }
 }
-async function reveal(p) { try { await post("/api/reveal", { path: p }); } catch (e) { toast(e.message, true); } }
 
 /* ---------- konsultācijas ---------- */
 function consultFor(courseId) { return (VIEW.consult || []).find(c => c.course_id === courseId); }
@@ -1264,9 +1174,8 @@ function openDeadline(d) {
 }
 
 function fileUrl(p, save = false) { return `/api/file?path=${encodeURIComponent(p)}${save ? "&download=1" : ""}`; }
-async function openPath(p) {
-  if (WEB) { if (p && !p.startsWith("@")) window.open(fileUrl(p), "_blank", "noopener"); return; }
-  try { await post("/api/open", { path: p }); } catch (e) { toast(e.message, true); }
+function openPath(p) {
+  if (p && !p.startsWith("@")) window.open(fileUrl(p), "_blank", "noopener");
 }
 
 /* ---------- iestatījumi ---------- */
@@ -1279,23 +1188,17 @@ async function loadConfig() {
     else if (Array.isArray(val)) inp.value = inp.tagName === "TEXTAREA" ? val.join("\n") : val.join(", ");
     else inp.value = val ?? "";
   }
-  const catBox = (id, selected) => { const b = $(id); b.replaceChildren(...CONFIG.categories.map(c =>
-    el("label", { class: "check" }, el("input", { type: "checkbox", value: c, checked: selected.includes(c) }), c))); };
   renderReminders(v.reminders_minutes || []);
-  if ($("#only-cats")) catBox("#only-cats", v.only_categories);
-  if ($("#drive-cats")) catBox("#drive-cats", v.drive_categories);
-  if ($("#f-out")) { $("#f-out").value = v.output_dir; $("#move-box").hidden = true; }
   if (!VIEW.filter) $("#st-filter").textContent = v.program ? `${v.program}, ${v.group || "?"}. gr.` : "nav norādīta";
-  renderGcalRow();
 }
 /* atgādinājumi: rindas DD HH Min ↔ minūšu saraksts */
 function remRow(min = 0) {
   const d = Math.floor(min / 1440), h = Math.floor((min % 1440) / 60), m = min % 60;
   const num = (v, max, label) => el("input", { type: "number", min: "0", max: String(max), value: String(v), inputmode: "numeric", "aria-label": label,
-    onchange: () => WEB && saveConfig() });
+    onchange: () => saveConfig() });
   return el("div", { class: "rem-row" }, num(d, 28, "dienas"), el("span", { text: "d" }), num(h, 23, "stundas"), el("span", { text: "h" }),
     num(m, 59, "minūtes"), el("span", { text: "min" }),
-    el("button", { class: "btn ghost small rem-x", type: "button", "aria-label": "Noņemt", onclick: e => { e.target.closest(".rem-row").remove(); WEB && saveConfig(); } }, "✕"));
+    el("button", { class: "btn ghost small rem-x", type: "button", "aria-label": "Noņemt", onclick: e => { e.target.closest(".rem-row").remove(); saveConfig(); } }, "✕"));
 }
 function renderReminders(list) { const b = $("#rem-list"); if (b) b.replaceChildren(...[...list].sort((a, b) => b - a).map(remRow)); }
 function remValues() {
@@ -1307,8 +1210,6 @@ function formValues() {
   for (const inp of $$("[name]", f)) out[inp.name] = inp.type === "checkbox" ? inp.checked
     : inp.type === "number" ? Number(inp.value) : inp.value;
   out.reminders_minutes = [...new Set(remValues())];
-  if ($("#only-cats")) out.only_categories = $$("#only-cats input:checked").map(i => i.value);
-  if ($("#drive-cats")) out.drive_categories = $$("#drive-cats input:checked").map(i => i.value);
   out.exclude_courses = out.exclude_courses.split("\n").map(s => s.trim()).filter(Boolean);
   return out;
 }
@@ -1321,77 +1222,7 @@ async function saveConfig(e) {
     loadView();
   } catch (err) { toast(err.message, true); }
 }
-function renderGcalRow() {
-  const row = $("#gcal-row"); if (!row) return; row.replaceChildren();
-  if (!STATUS.google_credentials) {
-    row.append(el("span", { class: "pill warn", text: "credentials.json nav atrasts" }));
-    const file = el("input", { type: "file", accept: ".json,application/json", style: "display:none",
-      onchange: async () => {
-        const txt = await file.files[0].text();
-        try { await post("/api/credentials", { content: txt }); toast("credentials.json saglabāts"); loadStatus(); }
-        catch (err) { toast(err.message, true); }
-      } });
-    row.append(file, el("button", { class: "btn ghost small", type: "button", onclick: () => file.click() }, "Augšupielādēt failu"),
-      );
-  } else {
-    row.append(STATUS.google_token ? el("span", { class: "pill ok", text: STATUS.gcal_account ? `savienots: ${STATUS.gcal_account}` : "savienots" })
-      : el("span", { class: "pill warn", text: "nav savienots" }),
-      el("button", { class: "btn ghost small", type: "button", onclick: () => runJob("gcal") },
-        STATUS.google_token ? "Savienot no jauna" : "Savienot ar Google"),
-      STATUS.google_token ? el("a", { class: "btn ghost small", href: "https://calendar.google.com/calendar/r",
-        target: "_blank", rel: "noopener" }, "Atvērt Google Calendar") : null);
-  }
-}
-function renderSchedule() {
-  const s = STATUS.schedule || {};
-  const st = $("#sched-state"), b = $("#sched-btn");
-  st.replaceChildren(s.installed ? el("span", { class: "pill ok", text: `ieslēgta: ${s.times.join(", ")}` })
-    : s.installed === false ? el("span", { class: "pill warn", text: "izslēgta" }) : el("span", { class: "pill", text: "nezināms" }));
-  b.textContent = s.installed ? "Izslēgt" : "Ieslēgt";
-  b.onclick = async () => {
-    try { if (!s.installed) await saveConfig(); const r = await post("/api/schedule", { enable: !s.installed }); toast(r.message); loadStatus(); }
-    catch (err) { toast(err.message, true); }
-  };
-}
-
 /* ---------- konts ---------- */
-function renderAccount() {
-  if (WEB) return renderWebAccount();
-  const a = STATUS.auth || {}, box = $("#account"); if (!box) return;
-  const kids = [el("h4", { text: "RTU konts" }), el("p", { class: "note", text: "Pieteikšanās atver Microsoft logu: tur ievadi paroli un MFA kodu. Paroli neredz ne skripts, ne panelis; piekļuves atslēgu var atsaukt estudijās (Preferences, Security keys)." })];
-  if (!a.mode) {
-    kids.push(el("p", { class: "note", text: "Nav pieteicies. Ieraksti e-pastu iestatījumos un spied pogu: atvērsies Microsoft logs." }),
-      el("div", { class: "row" }, el("button", { class: "btn", type: "button", onclick: startLogin }, "Pieteikties")));
-  } else {
-    const days = a.obtained ? Math.round((Date.now() - new Date(a.obtained)) / 86400000) : null;
-    kids.push(el("table", {}, el("tbody", {},
-      el("tr", {}, el("td", { text: "Lietotājs" }), el("td", { text: a.fullname || VIEW.user || "—" })),
-      el("tr", {}, el("td", { text: "Režīms" }), el("td", {}, a.mode === "api"
-        ? el("span", { class: "pill ok", text: "API, bez pārlūka" }) : el("span", { class: "pill warn", text: "pārlūka sesija" }))),
-      el("tr", {}, el("td", { text: "Pieteicies" }), el("td", { text: a.obtained ? `${fmtDate(a.obtained)} (pirms ${days} d.)` : "—" })))),
-      el("div", { class: "row" },
-        el("button", { class: "btn ghost", type: "button", onclick: startLogin }, "Pieteikties no jauna"),
-        el("button", { class: "btn danger small", type: "button", onclick: async () => {
-          if (!confirm("Izdzēst saglabāto piekļuvi šajā datorā?")) return;
-          await post("/api/logout"); toast("Piekļuve izdzēsta"); loadStatus(); renderDeadlines();
-        } }, "Aizmirst piekļuvi")));
-    const code = el("input", { type: "text", inputmode: "numeric", placeholder: "123 456", maxlength: "7", style: "max-width:9em" });
-    const pairBtn = el("button", { class: "btn", type: "button", onclick: async () => {
-      pairBtn.disabled = true;
-      try {
-        const r = await post("/api/pair", { code: code.value });
-        toast(`Web lapa pieslēgta (${r.fullname || r.account || "ok"}). Atgriezies lapā.`);
-        code.value = "";
-      } catch (e) { toast(e.message, true); }
-      pairBtn.disabled = false;
-    } }, "Pieslēgt");
-    kids.push(el("h4", { text: "Web lapa", style: "margin-top:1.2em" }),
-      el("p", { class: "note", text: "Lai estudijas.lodelo.de varētu sinhronizēt tavā vietā: lapā spied “Izveidot savienošanas kodu” un ievadi to šeit. Tiek nosūtīta tikai e-studiju sesija, nevis parole." }),
-      el("div", { class: "row" }, code, pairBtn));
-  }
-  box.replaceChildren(...kids);
-}
-
 /* ---------- web lapa: konts, Drive, kalendārs ---------- */
 function postForm(action, fields = {}) {
   const f = el("form", { method: "post", action, style: "display:none" },
@@ -1403,7 +1234,7 @@ async function copyText(text) {
   try { await navigator.clipboard.writeText(text); toast("Nokopēts"); }
   catch (e) { toast("Nokopē saiti pats (iezīmē un Ctrl+C)", true); }
 }
-function renderWebAccount() {
+function renderAccount() {
   const a = STATUS.auth || {}, box = $("#account"); if (!box) return;
   const kids = [el("h4", { text: "RTU konts" })];
   if (a.mode) {
@@ -1424,8 +1255,7 @@ function renderWebAccount() {
       if (!confirm("Izdzēst e-studiju sesiju no servera? Termiņi un faili paliek, bet sinhronizācija apstāsies.")) return;
       try { await post("/api/logout"); toast("E-studiju sesija izdzēsta no servera"); loadStatus(); } catch (e) { toast(e.message, true); }
     } }, "Aizmirst piekļuvi") : null),
-    el("p", { class: "note", text: "Parole tiek ierakstīta Microsoft pieteikšanās logā servera pārlūkā un uzreiz aizmirsta: to neglabā ne lapa, ne serveris. Paliek tikai e-studiju sesija (šifrēta), ko vari izdzēst jebkurā brīdī." }),
-    el("p", { class: "note" }, "Cits veids: ", el("a", { href: "/connect", text: "savienošanas kods no Android lietotnes vai PC programmas" }), "."));
+    el("p", { class: "note", text: "Parole tiek ierakstīta Microsoft pieteikšanās logā servera pārlūkā un uzreiz aizmirsta: to neglabā ne lapa, ne serveris. Paliek tikai e-studiju sesija (šifrēta), ko vari izdzēst jebkurā brīdī." }));
 
   kids.push(el("h4", { text: "Lapas konts", style: "margin-top:1.2em" }),
     el("p", { class: "note", text: `Pieteicies ar Google: ${STATUS.account ? STATUS.account.email : ""}` }),
@@ -1617,7 +1447,7 @@ function renderMs(st) {
     el("button", { class: "btn ghost small", type: "button", onclick: () => { msInput({ a: "cancel" }); $("#msdlg").close(); } }, "Atcelt")));
   $("#ms-body").replaceChildren(...kids.flat().filter(Boolean));
 }
-$("#rem-add").addEventListener("click", () => { $("#rem-list").append(remRow(60)); if (WEB) saveConfig(); });
+$("#rem-add").addEventListener("click", () => { $("#rem-list").append(remRow(60)); saveConfig(); });
 $("#ms-close").addEventListener("click", () => $("#msdlg").close());
 $("#msdlg").addEventListener("close", () => { clearTimeout(msTimer); if (msActive) { msActive = false; post("/api/ms/input", { a: "cancel" }).catch(() => { }); } });
 $("#zip-selected")?.addEventListener("click", async () => {
@@ -1636,7 +1466,7 @@ async function runJob(name) {
   catch (e) { toast(e.message, true); }
 }
 const startSync = () => runJob("sync");
-const startLogin = () => { if (WEB) return openMsLogin(); toast("Atveras Microsoft pieteikšanās logs…"); runJob("login"); };
+const startLogin = () => openMsLogin();
 function renderLastJob() {
   const j = STATUS.last_job, box = $("#lastjob"); box.replaceChildren();
   if (j) box.append(el("div", { class: "panel" }, el("h4", { text: `${j.name}, ${fmtDate(j.finished)}` }),
@@ -1662,7 +1492,6 @@ function showTab(name) {
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) showTab(b.dataset.tab); });
 $("#btn-sync").addEventListener("click", startSync);
 $("#q").addEventListener("input", e => { ui.q = e.target.value; renderDeadlines(); });
-$("#gcal-reconnect")?.addEventListener("click", () => runJob("gcal"));
 $("#cq").addEventListener("input", renderConsult);
 $("#show-past").addEventListener("click", () => { ui.showPast = !ui.showPast; renderDeadlines(); });
 $("#dlg-close").addEventListener("click", () => $("#dlg").close());
@@ -1675,12 +1504,7 @@ $("#dl-selected").addEventListener("click", () => downloadKeys([...sel]));
 $("#show-done").addEventListener("change", e => { ui.showDone = e.target.checked; renderDeadlines(); renderTimeline(); });
 $("#show-text").addEventListener("change", e => { ui.showText = e.target.checked; renderDeadlines(); renderTimeline(); });
 $("#cfg-form").addEventListener("submit", saveConfig);
-$("#open-out")?.addEventListener("click", () => openPath(""));
-$("#goto-folder")?.addEventListener("click", () => { showTab("iestatijumi"); $("#f-out").focus(); });
-$("#open-config")?.addEventListener("click", () => openPath("@config"));
-$("#open-data")?.addEventListener("click", () => openPath("@data"));
 $("#reload-log").addEventListener("click", loadLog);
-$("#btn-update")?.addEventListener("click", () => runJob("update"));
 $("#ics-link").addEventListener("click", async e => {
   e.preventDefault();
   try {
@@ -1689,48 +1513,6 @@ $("#ics-link").addEventListener("click", async e => {
     const url = URL.createObjectURL(await r.blob());
     el("a", { href: url, download: "termini.ics" }).click(); URL.revokeObjectURL(url);
   } catch (err) { toast(err.message, true); }
-});
-/* mapes maiņa */
-function proposeFolder(path) {
-  path = (path || "").trim();
-  if (!path || !CONFIG || path === CONFIG.values.output_dir) { $("#move-box").hidden = true; return; }
-  $("#f-out").value = path; $("#move-to").textContent = path; $("#move-box").hidden = false;
-}
-$("#pick-folder")?.addEventListener("click", async () => {
-  const b = $("#pick-folder"); b.disabled = true; b.textContent = "Atver logu…";
-  try {
-    const r = await post("/api/pick-folder", { initial: CONFIG ? CONFIG.values.output_dir : "" });
-    if (r.path) proposeFolder(r.path);
-  } catch (e) { toast(e.message, true); }
-  finally { b.disabled = false; b.textContent = "Izvēlēties…"; }
-});
-$("#f-out")?.addEventListener("change", e => proposeFolder(e.target.value));
-$("#f-out")?.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); proposeFolder(e.target.value); } });
-$("#move-cancel")?.addEventListener("click", () => { $("#f-out").value = CONFIG.values.output_dir; $("#move-box").hidden = true; });
-$$("#move-box [data-mode]").forEach(btn => btn.addEventListener("click", async () => {
-  $$("#move-box button").forEach(x => x.disabled = true);
-  try {
-    const r = await post("/api/change-folder", { path: $("#f-out").value, mode: btn.dataset.mode });
-    toast(r.message);
-    await loadConfig(); loadStatus(); loadFiles();
-  } catch (e) { toast(e.message, true); }
-  finally { $$("#move-box button").forEach(x => x.disabled = false); }
-}));
-$("#open-out2")?.addEventListener("click", () => openPath(""));
-$("#pick-creds")?.addEventListener("click", async () => {
-  const b = $("#pick-creds"); b.disabled = true; b.textContent = "Atver logu…";
-  try {
-    const r = await post("/api/pick-credentials", {});
-    if (r.path) { toast("credentials.json atrasts un saglabāts iestatījumos"); await loadConfig(); loadStatus(); }
-  } catch (e) { toast(e.message, true); }
-  finally { b.disabled = false; b.textContent = "Izvēlēties failu…"; }
-});
-$("#detect-drive")?.addEventListener("click", async () => {
-  const box = $("#drive-suggest"); box.replaceChildren();
-  const found = await api("/api/drive/detect");
-  if (!found.length) { box.append(el("span", { class: "hint", text: "Neatradu. Instalē Google Drive for desktop vai ieraksti ceļu pats." })); return; }
-  found.forEach(f => box.append(el("button", { type: "button", onclick: () => { $("#f-dfolder").value = f.suggest; $("#f-drive").checked = true; } },
-    `${f.kind}: ${f.suggest}`)));
 });
 $("#theme").addEventListener("click", () => {
   const cur = document.documentElement.dataset.theme

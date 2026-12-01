@@ -42,7 +42,7 @@ def load_view(user_id: int) -> dict | None:
 
 
 def prefs(user: User) -> dict:
-    """Lietotāja papildu iestatījumi (tie paši, kas localhost panelī) ar noklusējumiem."""
+    """Lietotāja papildu iestatījumi ar noklusējumiem."""
     p = dict(user.prefs or {})
     p.setdefault("other_groups", "skip")
     p.setdefault("only_categories", [])
@@ -75,7 +75,7 @@ def build_config(user: User):
         download_max_mb=float(p["download_max_mb"]), lookahead_days=int(p["lookahead_days"]),
         include_text_dates=bool(p["include_text_dates"]), reminders_minutes=[int(x) for x in p["reminders_minutes"]],
         google_calendar_name="RTU estudijas",
-        notify=False, login_popup=False, google=False, drive_enabled=False, ics=True, auto_download=bool(p["download_all"]),
+        login_popup=False, google=False, drive_enabled=False, ics=True, auto_download=bool(p["download_all"]),
     )
 
 
@@ -101,10 +101,10 @@ def read_job(user_id: int) -> dict:
 
 
 class FileProgress:
-    """Tāds pats progress kā localhost panelī, bet worker to ieraksta failā, ko nolasa web process."""
+    """Progress, ko worker ieraksta failā un nolasa web process."""
 
     def __init__(self, user_id: int, name: str):
-        from estudijas_sync.webui import WebProgress
+        from estudijas_sync.progress import WebProgress
 
         self.user_id, self.name = user_id, name
         self.started = datetime.now(timezone.utc).isoformat(timespec="seconds")

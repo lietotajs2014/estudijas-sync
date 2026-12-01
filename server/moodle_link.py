@@ -99,7 +99,7 @@ def inspect_account(site: str, token: str) -> dict:
     return {"userid": userid, "fullname": info.get("fullname", ""), "courses": courses, **guess}
 
 
-# ---------------------------------------------------------------- pārlūka sesija (Android / PC)
+# ---------------------------------------------------------------- pārlūka sesija
 
 ALLOWED_COOKIE_DOMAINS = ("rtu.lv", "microsoftonline.com", "microsoft.com", "live.com")
 _COOKIE_NAME = re.compile(r"^[!#$%&'*+\-.^_`|~0-9A-Za-z]{1,128}$")
@@ -108,7 +108,7 @@ UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
 
 
 def normalize_cookies(raw, site: str) -> list[dict]:
-    """Pieņem sīkdatnes no PC programmas (Playwright formāts) vai Android (name/value/domain)
+    """Pieņem sīkdatnes (Playwright formāts vai name/value/domain)
     un atstāj tikai RTU un Microsoft pieteikšanās domēnu sīkdatnes Playwright formātā."""
     if not isinstance(raw, list):
         raise LinkError("Nepareizs sīkdatņu formāts.")

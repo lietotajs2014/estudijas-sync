@@ -35,5 +35,3 @@ Serveris pēc katras sinhronizācijas **lejupielādē visus failus** (to var izs
 ## Ja piekļuve beigusies
 
 Ja Microsoft sesija beigusies (piemēram, nomainīta parole), augšā parādās **Pieteikties no jauna**. Pietiek ar telefonu.
-
-Cits veids pieslēgties: savienošanas kods no Android lietotnes vai PC programmas (*Iestatījumi → RTU konts → savienošanas kods*).

@@ -2,41 +2,7 @@
 {% block title %}Pieslēgt e-studijas{% endblock %}
 {% block content %}
 <h1>Pieslēdz e-studijas</h1>
-<div class="card"><p><strong>Vienkāršāk:</strong> <a href="/">atgriezies panelī</a> un spied <em>Pieteikties ar RTU kontu</em>. Tur var pieteikties tieši lapā, arī no telefona. Šis ir rezerves veids ar kodu.</p></div>
-<p>E-studijās piesakies <strong>Android lietotnē</strong> vai <strong>PC programmā</strong>, kā līdz šim (Microsoft logs, MFA).
-Tad ar vienreizēju kodu lietotne nodod šai lapai e-studiju sesiju. Tava RTU parole uz šo serveri netiek sūtīta.</p>
-
-{% if pair %}
-<div class="card pair" id="pair" data-status-url="/connect/status">
-  <p class="muted small">Savienošanas kods (derīgs 10 minūtes)</p>
-  <p class="code">{{ pair.code }}</p>
-  <p class="muted small" id="pair-wait">Gaidu savienojumu…</p>
-</div>
-
-<div class="card">
-  <h2>Android lietotnē</h2>
-  <ol>
-    <li>Atver lietotni. Ja vēl neesi pieslēdzies, <em>Iestatījumi → Pieslēgties</em>.</li>
-    <li><em>Iestatījumi → Konts</em> → <strong>Pieslēgt web lapai</strong>.</li>
-    <li>Ievadi kodu <strong>{{ pair.code }}</strong>.</li>
-  </ol>
-</div>
-
-<div class="card">
-  <h2>PC programmā</h2>
-  <ol>
-    <li>Palaid programmu (<code>start.bat</code>) un pārliecinies, ka esi pieteicies (<em>Iestatījumi → Pieteikties</em>).</li>
-    <li><em>Iestatījumi</em> → <strong>Web lapa</strong> → ievadi kodu → <strong>Pieslēgt</strong>.</li>
-  </ol>
-  <p class="muted small">Vai komandrindā: <code>python run.py pair {{ pair.code | replace(" ", "") }}</code></p>
-</div>
-{% else %}
-<form method="post" action="/connect/code" class="card">
-  <input type="hidden" name="csrf" value="{{ csrf }}">
-  <button class="btn primary">Izveidot savienošanas kodu</button>
-  <p class="muted small">Kods būs derīgs 10 minūtes un der tikai vienu reizi.</p>
-</form>
-{% endif %}
+<div class="card"><p><a href="/">Atgriezies panelī</a> un spied <em>Pieteikties ar RTU kontu</em>. Tur var pieteikties tieši lapā, arī no telefona.</p></div>
 
 <details class="card">
   <summary><strong>Ir Moodle mobilās lietotnes atslēga?</strong></summary>

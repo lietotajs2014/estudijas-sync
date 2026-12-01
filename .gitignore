@@ -21,17 +21,10 @@ UZDEVUMI.md
 JAUNUMI.md
 termini.ics
 
-# Android
-android/.gradle/
-android/build/
-android/app/build/
-android/local.properties
-android/keystore.properties
 *.jks
 *.keystore
 *.apk
 .idea/
-android/test/node_modules/
 
 # Serveris
 .env
