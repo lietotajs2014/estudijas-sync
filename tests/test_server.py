@@ -432,3 +432,19 @@ def test_test_mode(client, monkeypatch):
     tok = re.search(r'const TOKEN = "([^"]+)"', home.text).group(1)
     s = client.get("/api/status", headers={"X-Token": tok}).json()
     assert s["test_mode"] is False and s["account"]["email"] == "admins@example.com"
+
+
+def test_drive_text_files(tmp_path):
+    from server.gdrive import text_files
+
+    (tmp_path / "UZDEVUMI.md").write_text("x", encoding="utf-8")
+    (tmp_path / "termini.ics").write_text("x", encoding="utf-8")
+    info = tmp_path / "Fizika" / "_info"
+    (info / "Lapas").mkdir(parents=True)
+    (info / "Paziņojumi.md").write_text("x", encoding="utf-8")
+    (info / "Lapas" / "A.md").write_text("x", encoding="utf-8")
+    (tmp_path / "Fizika" / "Lekcijas").mkdir()
+    (tmp_path / "Fizika" / "Lekcijas" / "L1.pdf").write_text("x", encoding="utf-8")
+    (tmp_path / ".estudijas-sync" / "_info").mkdir(parents=True)
+    (tmp_path / ".estudijas-sync" / "_info" / "secret.md").write_text("x", encoding="utf-8")
+    assert text_files(tmp_path) == ["UZDEVUMI.md", "termini.ics", "Fizika/_info/Lapas/A.md", "Fizika/_info/Paziņojumi.md"]

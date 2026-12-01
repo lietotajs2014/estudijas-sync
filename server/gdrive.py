@@ -2,6 +2,8 @@
 
 Drive mapē "RTU estudijas" tiek atspoguļota tā pati struktūra kā darbvirsmas versijā
 (<kurss>/<kategorija>/...). Tiek augšupielādētas tikai izvēlētās kategorijas (noklusējumā Mājas darbi).
+Vienmēr tiek augšupielādēti arī teksta kopsavilkumi (UZDEVUMI.md, JAUNUMI.md, termini.ics un kursu
+_info/*.md: termiņi, paziņojumi, konsultācijas), lai tos var izlasīt, piemēram, Claude caur Drive.
 Kas jau augšupielādēts, glabājas <lietotāja mape>/.estudijas-sync/drive_index.json.
 """
 from __future__ import annotations
@@ -95,6 +97,19 @@ class _Folders:
         return fid
 
 
+TEXT_ROOT_FILES = ("UZDEVUMI.md", "JAUNUMI.md", "termini.ics")
+
+
+def text_files(out: Path) -> list[str]:
+    """Kopsavilkumu faili (relatīvi pret out): saknes .md/.ics un katra kursa _info/**/*.md."""
+    rels = [n for n in TEXT_ROOT_FILES if (out / n).is_file()]
+    if out.exists():
+        for d in sorted(out.iterdir()):
+            if d.is_dir() and not d.name.startswith(".") and (d / "_info").is_dir():
+                rels += sorted(p.relative_to(out).as_posix() for p in (d / "_info").rglob("*.md") if p.is_file())
+    return rels
+
+
 def mirror(user, cfg) -> int:
     from googleapiclient.http import MediaFileUpload
 
@@ -115,11 +130,15 @@ def mirror(user, cfg) -> int:
         for d in sorted(cfg.output_dir.iterdir()) if cfg.output_dir.exists() else []:
             if d.is_dir() and not d.name.startswith("."):
                 folders.get(d.name)
+        wanted: list[str] = []
         for entry in state.files.values():
             rel = entry.get("path")
             # pašu atzīmētie (web lapā "Ielādēt atzīmētos") — vienmēr; pārējie pēc kategorijām
             if not rel or (cats and not entry.get("manual") and file_category(rel).casefold() not in cats):
                 continue
+            wanted.append(rel)
+        wanted += [r for r in text_files(cfg.output_dir) if r not in wanted]
+        for rel in wanted:
             src: Path = cfg.output_dir / rel
             if not src.is_file():
                 continue
@@ -127,7 +146,7 @@ def mirror(user, cfg) -> int:
             known = files.get(rel)
             if known and known.get("sig") == sig:
                 continue
-            mime = mimetypes.guess_type(src.name)[0] or "application/octet-stream"
+            mime = ("text/markdown" if src.suffix == ".md" else mimetypes.guess_type(src.name)[0]) or "application/octet-stream"
             media = MediaFileUpload(str(src), mimetype=mime, resumable=src.stat().st_size > 5 * 2**20)
             if known and known.get("id"):
                 try:
