@@ -6,7 +6,7 @@ import os
 import sys
 import tempfile
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -95,6 +95,8 @@ def test_misc():
 def fake_api_responses():
     now = int(time.time())
     day = 86400
+    kd = (datetime.now() + timedelta(days=10)).strftime("%d.%m.")   # teksta termiņi vienmēr nākotnē
+    md2 = (datetime.now() + timedelta(days=20)).strftime("%d.%m.")
     fu = "https://estudijas.rtu.lv/webservice/pluginfile.php/1/mod_resource/content/1/"
     return {
         "core_webservice_get_site_info": {"userid": 7, "fullname": "Jānis Bērziņš"},
@@ -102,7 +104,7 @@ def fake_api_responses():
             {"id": 10, "shortname": "EEB201", "fullname": "Elektrotehnikas pamati",
              "viewurl": "https://estudijas.rtu.lv/course/view.php?id=10"}]},
         "core_course_get_contents": [
-            {"section": 0, "name": "Vispārīgi", "summary": "<p>KD1 notiks 20.11. plkst. 10:00 aud. 101</p>",
+            {"section": 0, "name": "Vispārīgi", "summary": f"<p>KD1 notiks {kd} plkst. 10:00 aud. 101</p>",
              "modules": [{"id": 100, "modname": "forum", "name": "Paziņojumi"}]},
             {"section": 1, "name": "1. tēma", "summary": "", "modules": [
                 {"id": 101, "modname": "resource", "name": "Lekcija 1", "url": "u", "contents": [
@@ -148,7 +150,7 @@ def fake_api_responses():
              "timeduration": 5400, "description": "", "location": "Āzenes 12, 208. aud."}]},
         "mod_forum_get_forums_by_courses": [{"id": 50, "course": 10, "type": "news", "name": "Paziņojumi"}],
         "mod_forum_get_forum_discussions": {"discussions": [
-            {"name": "Izmaiņas", "message": "<p>MD2 termiņš pagarināts līdz 30.11. plkst. 23:59</p>",
+            {"name": "Izmaiņas", "message": f"<p>MD2 termiņš pagarināts līdz {md2} plkst. 23:59</p>",
              "created": now - day, "discussion": 77}]},
     }
 
@@ -205,7 +207,8 @@ def test_full_sync(tmp_path=None):
     assert "LD1 atskaite" not in (out / "termini.ics").read_text(encoding="utf-8")
     digest = (out / "UZDEVUMI.md").read_text(encoding="utf-8")
     assert "MD1 — Kirhofa likumi" in digest and "Tests 1" in digest
-    assert "KD" in digest and "30.11." in digest          # no teksta
+    md2 = (datetime.now() + timedelta(days=20)).strftime("%d.%m.")
+    assert "KD" in digest and md2 in digest          # no teksta
     ics = (out / "termini.ics").read_text(encoding="utf-8")
     assert ics.count("BEGIN:VEVENT") >= 5
     assert (c / "_info" / "Paziņojumi.md").exists() and (c / "_info" / "Saites.md").exists()
