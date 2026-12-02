@@ -9,9 +9,7 @@ import json
 import logging
 import secrets
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse, Response
@@ -28,13 +26,12 @@ from .panel import panel_page, router as panel_router
 from .claude_mcp import router as mcp_router
 from .testmode import router as test_router
 from .moodle_link import LinkError, inspect_account, parse_token_input
-from .runner import ics_path, load_view, user_dir
+from .runner import ics_path, user_dir
 from .settings import settings
 
 log = logging.getLogger(__name__)
 HERE = Path(__file__).parent
 templates = Jinja2Templates(directory=str(HERE / "templates"))
-TZ = ZoneInfo(settings.timezone)
 
 @asynccontextmanager
 async def lifespan(_app):
@@ -59,7 +56,8 @@ app.include_router(test_router)
 async def security_headers(request: Request, call_next):
     resp: Response = await call_next(request)
     resp.headers.setdefault("Content-Security-Policy",
-                            "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; "
+                            "default-src 'self'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; "
+                            "font-src https://fonts.gstatic.com; script-src 'self'; "
                             "form-action 'self' https://accounts.google.com; frame-ancestors 'none'; base-uri 'none'")
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")
     resp.headers.setdefault("Referrer-Policy", "same-origin")
@@ -115,33 +113,6 @@ def pop_flash(request: Request) -> dict | None:
 
 def _split(v: str) -> list[str]:
     return [x.strip() for x in (v or "").replace(";", ",").split(",") if x.strip()]
-
-
-def _parse_dt(s: str) -> datetime | None:
-    try:
-        return datetime.fromisoformat(s)
-    except (TypeError, ValueError):
-        return None
-
-
-def dashboard_data(user: User) -> dict:
-    view = load_view(user.id) or {}
-    now = datetime.now(TZ)
-    upcoming, overdue = [], []
-    for d in view.get("deadlines", []) + view.get("text_dates", []):
-        due = _parse_dt(d.get("due"))
-        if not due:
-            continue
-        d = dict(d, due_dt=due)
-        if due >= now and due <= now + timedelta(days=30):
-            upcoming.append(d)
-        elif due < now and not d.get("done") and due >= now - timedelta(days=21):
-            overdue.append(d)
-    upcoming.sort(key=lambda d: d["due_dt"])
-    overdue.sort(key=lambda d: d["due_dt"])
-    return {"view": view, "upcoming": upcoming[:40], "overdue": overdue, "now": now,
-            "ics_url": f"{settings.base_url}/cal/{user.ics_secret}.ics",
-            "has_ics": ics_path(user.id).exists()}
 
 
 # ---------------------------------------------------------------- lapas
@@ -300,46 +271,17 @@ def confirm_submit(request: Request, program: str = Form(""), group: str = Form(
     return RedirectResponse("/", 303)
 
 
-# ---- darbības
-
-@app.post("/sync")
-def sync_now(request: Request, _=Depends(check_csrf), user: User = Depends(require_user),
-             db: Session = Depends(get_db)):
-    user.sync_requested = True
-    db.commit()
-    flash(request, "Sinhronizācija ielikta rindā. Atjauno lapu pēc minūtes.")
-    return RedirectResponse("/", 303)
-
-
 @app.get("/settings")
 def settings_page(request: Request, user: User = Depends(require_user)):
     request.session["tab"] = "iestatijumi"
     return RedirectResponse("/", 303)
 
 
-@app.post("/settings")
-def settings_submit(request: Request, program: str = Form(""), group: str = Form(""),
-                    extra_groups: str = Form(""), exclude_courses: str = Form(""),
-                    drive_categories: str = Form(""), drive_enabled: str = Form(""),
-                    _=Depends(check_csrf), user: User = Depends(require_user), db: Session = Depends(get_db)):
-    user.program = program.strip().upper()[:20]
-    user.group = group.strip().lower().replace("grupa", "").replace("gr", "").strip(" .")[:10]
-    user.extra_groups = _split(extra_groups)[:10]
-    user.exclude_courses = _split(exclude_courses)[:30]
-    user.drive_categories = _split(drive_categories)[:15]   # tukšs = Drive tikai atzīmētie faili
-    user.drive_enabled = bool(drive_enabled) and user.google is not None
-    db.commit()
-    flash(request, "Iestatījumi saglabāti.")
-    return RedirectResponse("/settings", 303)
-
-
-@app.post("/settings/drive/connect")
 @app.post("/settings/google/connect")
 def google_connect(request: Request, _=Depends(check_csrf), user: User = Depends(require_user)):
     return RedirectResponse(google_oauth.start(request.session, "google"), 303)
 
 
-@app.post("/settings/drive/disconnect")
 @app.post("/settings/google/disconnect")
 def drive_disconnect(request: Request, _=Depends(check_csrf), user: User = Depends(require_user),
                      db: Session = Depends(get_db)):
@@ -349,16 +291,6 @@ def drive_disconnect(request: Request, _=Depends(check_csrf), user: User = Depen
     user.prefs = {**(user.prefs or {}), "gcal_enabled": False}
     db.commit()
     flash(request, "Google atvienots (Drive un kalendārs). Pilnībā atsaukt piekļuvi var myaccount.google.com → Security → Third-party apps.")
-    return RedirectResponse("/settings", 303)
-
-
-@app.post("/settings/moodle/disconnect")
-def moodle_disconnect(request: Request, _=Depends(check_csrf), user: User = Depends(require_user),
-                      db: Session = Depends(get_db)):
-    if user.moodle:
-        db.delete(user.moodle)
-        db.commit()
-    flash(request, "E-studijas atvienotas, sesija no servera izdzēsta.")
     return RedirectResponse("/settings", 303)
 
 

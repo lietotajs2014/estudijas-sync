@@ -1,13 +1,31 @@
 {% extends "base.html" %}
-{% block content %}
-<section class="hero">
-  <h1>Visi e-studiju termiņi vienuviet</h1>
-  <p>Termiņi tavā Google kalendārā, mājasdarbu faili tavā Google Drive. Atlasīti tieši tavai programmai un grupai.</p>
-  {% if missing %}
-    <div class="flash err">Serveris vēl nav iestatīts: {{ missing | join(", ") }}.</div>
-  {% else %}
-    <a class="btn primary" href="/login">Pieteikties ar Google</a>
-  {% endif %}
-  <p class="muted small">Piekļuve tikai uzaicinātajiem. RTU paroli šī lapa neprasa un neglabā.</p>
-</section>
+{% block main %}
+<main class="landing">
+  <div>
+    {% if flash %}<div class="flash {{ flash.kind }}">{{ flash.msg }}</div>{% endif %}
+    <h1>Visi e-studiju termiņi vienuviet</h1>
+    <p class="lead">Termiņi tavā Google kalendārā, mājasdarbu faili tavā Google Drive. Atlasīti tieši tavai programmai un grupai.</p>
+    {% if missing %}
+      <div class="flash err">Serveris vēl nav iestatīts: {{ missing | join(", ") }}</div>
+    {% else %}
+      <a class="btn primary" href="/login">Pieteikties ar Google</a>
+    {% endif %}
+    <p class="fine">Piekļuve tikai uzaicinātajiem. RTU paroli šī lapa neprasa un neglabā.</p>
+  </div>
+  <figure class="preview" aria-label="Paneļa priekšskatījums: šī nedēļa">
+    <div class="preview-head"><b>Šī nedēļa</b><span>RMCE0, 3. grupa</span></div>
+    <div class="pv">
+      <div class="today"><span class="d">8</span><span class="w">šodien</span>
+        <i class="k-md">MD 4: integrāļi<small>MD, Matemātika</small></i></div>
+      <div><span class="d">9</span><span class="w">O</span></div>
+      <div><span class="d">10</span><span class="w">T</span>
+        <i class="k-ld">Laboratorijas darbs 2<small>LD, Fizika</small></i></div>
+      <div><span class="d">11</span><span class="w">C</span>
+        <i class="k-test">Tests: cikli<small>Tests, Programmēšana</small></i></div>
+      <div><span class="d">12</span><span class="w">Pk</span>
+        <i class="k-kd">Kontroldarbs 2<small>KD, Inženiergrafika</small></i>
+        <i class="k-md">Rasējums A3<small>MD, Inženiergrafika</small></i></div>
+    </div>
+  </figure>
+</main>
 {% endblock %}

@@ -12,7 +12,6 @@ izņemot tikai lasāmos failu atvēršanas GET (tos sedz sesijas sīkdatne ar Sa
 from __future__ import annotations
 
 import io
-import json
 import re
 import logging
 import secrets

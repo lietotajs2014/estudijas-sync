@@ -1,7 +1,6 @@
 """Izvades faili: UZDEVUMI.md (kopsavilkums), kursu _info mapes, termini.ics."""
 from __future__ import annotations
 
-import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -150,16 +149,6 @@ def write_digest(out: Path, now: datetime, user: str, courses: dict[int, Course]
     path = out / DIGEST_NAME
     write_if_changed(path, "\n".join(L))
     return path
-
-
-def write_banner(out: Path, message: str) -> None:
-    """Brīdinājums UZDEVUMI.md augšā (piem., jāpiesakās no jauna); vecais saturs paliek."""
-    out.mkdir(parents=True, exist_ok=True)
-    path = out / DIGEST_NAME
-    old = path.read_text(encoding="utf-8") if path.exists() else "# RTU estudijas — kas jādara\n"
-    old = re.sub(re.escape(BANNER_START) + r".*?" + re.escape(BANNER_END) + r"\n*", "", old, flags=re.S)
-    banner = f"{BANNER_START}\n> ⚠️ **{message}**\n{BANNER_END}\n\n"
-    write_if_changed(path, banner + old)
 
 
 # ------------------------------------------------------------------

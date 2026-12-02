@@ -11,8 +11,9 @@ programma ir izņemtas (dec. 2026).
 | `dev`  | https://dev.lodelo.de        | `ghcr.io/lietotajs2014/estudijas-sync:dev`    | `~/estudijas-dev` |
 | `main` | https://estudijas.lodelo.de  | `ghcr.io/lietotajs2014/estudijas-sync:latest` | `~/estudijas` |
 
-- **Visas izmaiņas tikai `dev` zarā.** Nekad necommito un nepush tieši uz `main`.
-- `main` atjaunina tikai tad, kad lietotājs saka, ka `dev` ir gatavs palaišanai: tad `dev` sapludina ar `main`.
+- `dev` ir galvenā versija (dev.lodelo.de). Ikdienas izmaiņas iet uz `dev`.
+- `main` (estudijas.lodelo.de) kopš dec. 2026 ir pārrakstītā/pārdizainētā versija (ponytail + unslop):
+  tās pašas funkcijas, vienkāršāks kods, jauns dizains. Uz `main` raksta tikai tad, kad lietotājs to prasa.
 - "Palaid uz dev" = palaist lokāli uz `localhost` (lietotāja datorā), nevis uzlikt serverī.
 - Commit ziņas latviski.
 

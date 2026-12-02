@@ -134,11 +134,6 @@ def extract_dates(line: str, now: datetime) -> list[tuple[datetime, bool, tuple[
     return found
 
 
-def parse_first(text: str, now: datetime) -> datetime | None:
-    r = extract_dates(text, now)
-    return r[0][0] if r else None
-
-
 def nearest_kind(line: str, pos: int) -> str | None:
     best, best_score = None, None
     for kind, rx in KIND_PATTERNS:

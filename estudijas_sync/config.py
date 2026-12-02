@@ -269,10 +269,6 @@ def set_toml_values(path: Path, values: dict[tuple[str | None, str], object]) ->
     path.write_text("\n".join(lines), encoding="utf-8")
 
 
-def set_config_values(path: Path, values: dict[str, str]) -> None:
-    set_toml_values(path, {(None, k): v for k, v in values.items()})
-
-
 # ---- pieteikšanās dati ----
 
 def auth_path(cfg: Config) -> Path:

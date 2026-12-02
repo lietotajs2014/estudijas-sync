@@ -1,11 +1,8 @@
 """Kopēšana uz Google Drive sinhronizēto mapi (bez API — to augšupielādē Google Drive for desktop)."""
 from __future__ import annotations
 
-import glob
 import logging
-import platform
 import shutil
-import string
 from pathlib import Path
 
 from .config import Config, State
@@ -57,23 +54,3 @@ def mirror(cfg: Config, state: State) -> list[str]:
                 shutil.copy2(src, dst_root / name)
     return copied
 
-
-def detect_folders() -> list[dict]:
-    """Atrod Google Drive for desktop mapes šajā datorā (ieteikumi iestatījumos)."""
-    found: list[dict] = []
-    home = Path.home()
-
-    def add(kind: str, p: Path):
-        if p.is_dir() and str(p) not in {f["path"] for f in found}:
-            found.append({"kind": kind, "path": str(p), "suggest": str(p / "RTU estudijas")})
-
-    if platform.system() == "Windows":
-        for letter in string.ascii_uppercase[3:]:
-            for name in ("My Drive", "Mans disks", "Мой диск"):
-                add("Google Drive", Path(f"{letter}:/{name}"))
-    for p in glob.glob(str(home / "Library/CloudStorage/GoogleDrive-*")):
-        for name in ("My Drive", "Mans disks"):
-            add("Google Drive", Path(p) / name)
-    for p in (home / "Google Drive" / "My Drive", home / "Google Drive", home / "My Drive"):
-        add("Google Drive", p)
-    return found

@@ -5,326 +5,291 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RTU estudijas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
 <style>
-:root {
-  --paper: #eef2f4; --sheet: #fbfcfd; --grid: #d6dfe5; --grid-strong: #b9c7d1;
-  --ink: #1b2b3a; --ink-soft: #586977; --line: #c7d2da;
-  --kd: #7b45b8; --md: #1f5fbf; --test: #b47b00; --ld: #0f7f86; --other: #7a6a9c; --muted: #8796a2;
-  --ok: #2e7d4f; --warn: #b47b00; --bad: #c2362f;
-  --focus: #1f5fbf; --btn: #1b2b3a; --btn-ink: #fbfcfd;
-  --radius-s: 3px; --radius-m: 6px;
-  --font: "Barlow", system-ui, sans-serif;
-  --font-head: "Barlow Semi Condensed", "Barlow", system-ui, sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --paper: #0f2236; --sheet: #132a42; --grid: #1c3753; --grid-strong: #29507a;
-    --ink: #e6eef5; --ink-soft: #9fb3c6; --line: #2a4766;
-    --kd: #c6a0f5; --md: #79aef7; --test: #f2c14e; --ld: #5fd3d9; --other: #b9a7e0; --muted: #7f95aa;
-    --ok: #6fd39a; --warn: #f2c14e; --bad: #ff7a70; --focus: #79aef7; --btn: #e6eef5; --btn-ink: #0f2236;
-  }
-}
-:root[data-theme="dark"] {
-  --paper: #0f2236; --sheet: #132a42; --grid: #1c3753; --grid-strong: #29507a;
-  --ink: #e6eef5; --ink-soft: #9fb3c6; --line: #2a4766;
-  --kd: #c6a0f5; --md: #79aef7; --test: #f2c14e; --ld: #5fd3d9; --other: #b9a7e0; --muted: #7f95aa;
-  --ok: #6fd39a; --warn: #f2c14e; --bad: #ff7a70; --focus: #79aef7; --btn: #e6eef5; --btn-ink: #0f2236;
-}
-* { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body {
-  margin: 0; background: var(--paper); color: var(--ink);
-  font: 400 16px/1.5 var(--font); font-variant-numeric: tabular-nums;
-}
-a { color: var(--md); }
-:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-button, input, select, textarea { font: inherit; color: inherit; }
-.wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+/* panelis — žetoni un pogas no /static/style.css */
+.wrap { max-width: 1440px; margin: 0 auto; padding: 0 32px; }
+@media (max-width: 760px) { .wrap { padding: 0 16px; } }
 
-/* ---------- galva: rasējuma lapa ar milimetru tīklu ---------- */
-.sheet-top {
-  background-color: var(--paper);
-  background-image:
-    linear-gradient(var(--grid-strong) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-strong) 1px, transparent 1px),
-    linear-gradient(var(--grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  background-size: 50px 50px, 50px 50px, 10px 10px, 10px 10px;
-  background-position: -1px -1px;
-  border-bottom: 2px solid var(--ink);
-}
-.head { display: flex; gap: 24px; align-items: flex-end; justify-content: space-between; padding: 28px 0 20px; flex-wrap: wrap; }
-.brand h1 { font: 700 40px/1 var(--font-head); margin: 0; letter-spacing: -0.01em; }
-.brand p { margin: 6px 0 0; color: var(--ink-soft); }
-/* stūra spiedogs */
-.stamp { display: grid; grid-template-columns: repeat(3, minmax(110px, auto)) auto; border: 2px solid var(--ink); background: var(--sheet); }
-.stamp > div { padding: 6px 12px; border-right: 1px solid var(--ink); min-width: 0; }
-.stamp > div:last-child { border-right: 0; display: flex; align-items: center; padding: 8px; }
-.stamp small { display: block; color: var(--ink-soft); font-size: 12px; }
-.stamp b { font: 600 15px/1.3 var(--font-head); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
-.btn {
-  border: 2px solid var(--btn); background: var(--btn); color: var(--btn-ink); border-radius: var(--radius-s);
-  padding: 8px 16px; font: 600 15px/1.2 var(--font-head); cursor: pointer; white-space: nowrap;
-}
-.btn:hover { filter: brightness(1.15); }
-.btn[disabled] { opacity: .55; cursor: progress; }
-.btn.ghost { background: transparent; color: var(--ink); }
-.btn.small { padding: 4px 10px; font-size: 14px; }
-.btn.danger { border-color: var(--bad); background: transparent; color: var(--bad); }
+/* galva */
+.sheet-top { border-bottom: 1px solid var(--line); }
+.head { display: flex; gap: 24px; align-items: center; justify-content: space-between; padding: 24px 0; flex-wrap: wrap; }
+.brand h1 { display: flex; align-items: center; gap: 8px; font: 500 24px/1.2 var(--font); margin: 0; }
+.brand h1::before { content: ""; width: 10px; height: 10px; border-radius: 2px; background: var(--accent); }
+.brand p { margin: 4px 0 0; color: var(--text-2); font-size: 14px; }
+.stamp { display: flex; align-items: center; gap: 32px; flex-wrap: wrap; }
+.stamp > div:not(:last-child) { min-width: 0; }
+.stamp small { display: block; color: var(--muted); font-size: 12px; line-height: 16px; }
+.stamp b { display: block; font-weight: 500; font-size: 14px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
 
-/* progress */
-.progress { height: 0; overflow: hidden; transition: height .2s; }
-.progress.on { height: 46px; }
-.progress .bar { height: 6px; background: var(--grid); border: 1px solid var(--ink); }
-.progress .fill { height: 100%; background: var(--md); width: 0; transition: width .3s; }
-.progress .txt { font-size: 14px; color: var(--ink-soft); padding-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* progress (bez augstuma animācijas) */
+.progress { display: none; padding-bottom: 16px; }
+.progress.on { display: block; }
+.progress .bar { height: 4px; border-radius: 2px; background: var(--raised); overflow: hidden; }
+.progress .fill { height: 100%; width: 100%; background: var(--text); transform-origin: left; transform: scaleX(0); transition: transform 300ms var(--ease); }
+.progress .txt { font-size: 13px; color: var(--text-2); padding-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* laika ass — galvenais elements */
-.timeline { padding: 4px 0 22px; }
-.timeline h2 { font: 600 18px/1.2 var(--font-head); margin: 0 0 10px; }
+/* divu nedēļu josla — lapas galvenais elements */
+.timeline { padding: 0 0 24px; }
+.timeline h2 { font: 500 15px/20px var(--font); margin: 0 0 12px; }
 .tl-scroll { overflow-x: auto; }
-.tl { display: grid; grid-template-columns: repeat(14, minmax(72px, 1fr)); border: 2px solid var(--ink); background: var(--sheet); min-width: 1008px; }
-.tl-day { border-right: 1px solid var(--line); min-height: 128px; padding: 6px 6px 8px; position: relative; }
+.tl { display: grid; grid-template-columns: repeat(14, minmax(76px, 1fr)); min-width: 1064px; background: var(--card);
+  border: 1px solid var(--line); border-radius: var(--r-l); overflow: hidden; }
+.tl-day { border-right: 1px solid var(--line); min-height: 136px; padding: 8px; }
 .tl-day:last-child { border-right: 0; }
-.tl-day.weekend { background: color-mix(in srgb, var(--grid) 35%, transparent); }
-.tl-day.today { box-shadow: inset 0 0 0 2px var(--md); }
-.tl-day .d { font: 600 22px/1 var(--font-head); }
-.tl-day .w { font-size: 12px; color: var(--ink-soft); margin-left: 4px; }
-.tl-mark {
-  display: block; margin-top: 6px; padding: 3px 5px 3px 7px; font-size: 12.5px; line-height: 1.25;
-  border-left: 4px solid var(--c, var(--muted)); background: color-mix(in srgb, var(--c, var(--muted)) 12%, transparent);
-  color: var(--ink); text-decoration: none;
-}
+.tl-day.weekend { background: var(--raised); }
+.tl-day.today { box-shadow: inset 0 2px 0 var(--accent); }
+.tl-day .d { font: 500 20px/1 var(--font-fig); }
+.tl-day.today .d { color: var(--accent); }
+.tl-day .w { font-size: 12px; color: var(--muted); margin-left: 4px; }
+.tl-mark { display: block; margin-top: 8px; padding: 4px 6px 4px 8px; font-size: 12px; line-height: 16px; color: var(--text); text-decoration: none;
+  border-left: 3px solid var(--c, var(--k-other)); border-radius: 0 4px 4px 0; background: color-mix(in srgb, var(--c, var(--k-other)) 10%, transparent);
+  transition: background-color 150ms var(--ease); }
+.tl-mark:hover { background: color-mix(in srgb, var(--c, var(--k-other)) 18%, transparent); }
 .tl-mark .tl-t { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
-.tl-mark .tl-c { display: block; color: var(--ink-soft); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl-mark .tl-c { display: block; color: var(--text-2); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tl-mark.done { opacity: .5; }
 .tl-mark.done .tl-t { text-decoration: line-through; }
 .tl-mark.guess { border-left-style: dashed; }
-.tl-more { font-size: 12px; color: var(--ink-soft); margin-top: 4px; }
 
 /* cilnes */
-nav.tabs { display: flex; gap: 2px; overflow-x: auto; margin-top: 18px; border-bottom: 1px solid var(--line); }
-nav.tabs button {
-  border: 0; background: none; padding: 10px 14px; cursor: pointer; color: var(--ink-soft);
-  font: 600 16px/1 var(--font-head); border-bottom: 3px solid transparent; white-space: nowrap;
-}
-nav.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
-nav.tabs .count { font-weight: 500; color: var(--ink-soft); margin-left: 4px; }
-main { padding: 20px 0 64px; }
+nav.tabs { display: flex; gap: 4px; overflow-x: auto; margin-top: 16px; border-bottom: 1px solid var(--line); }
+nav.tabs button { height: 44px; border: 0; background: none; padding: 0 12px; cursor: pointer; color: var(--text-2);
+  font: 500 15px/1 var(--font); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; transition: color 150ms var(--ease); }
+nav.tabs button:hover { color: var(--text); }
+nav.tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--text); }
+nav.tabs .count { font: 500 12px/1 var(--font-fig); color: var(--muted); margin-left: 6px; }
+main { padding: 24px 0 64px; }
 section[hidden] { display: none !important; }
-h3 { font: 600 20px/1.25 var(--font-head); margin: 28px 0 10px; }
+h3 { font: 500 17px/1.3 var(--font); margin: 32px 0 12px; }
 h3:first-child { margin-top: 0; }
-.muted { color: var(--ink-soft); }
-.note { color: var(--ink-soft); font-size: 14px; max-width: 70ch; }
+.note { color: var(--text-2); font-size: 14px; max-width: 70ch; }
 
 /* filtri */
-.filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
-.chip { border: 1px solid var(--line); background: var(--sheet); border-radius: 999px; padding: 4px 12px; cursor: pointer; font-size: 14px; }
-.chip[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--sheet); }
-.offline { position: sticky; top: 0; z-index: 20; background: var(--bad); color: #fff; padding: 10px 16px; text-align: center; font-weight: 500; }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.chip { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border: 1px solid var(--line); background: var(--card);
+  border-radius: var(--r-m); cursor: pointer; font-size: 14px; color: var(--text-2); transition: background-color 150ms var(--ease), color 150ms var(--ease); }
+.chip:hover { color: var(--text); }
+.chip[aria-pressed="true"] { background: var(--raised); border-color: var(--line-strong); color: var(--text); }
+.chip .sw { width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin-right: 8px; }
+.offline { position: sticky; top: 0; z-index: 20; background: var(--bad); color: #fff; padding: 8px 16px; text-align: center; font-weight: 500; }
 .offline[hidden] { display: none; }
-.linkish { background: none; border: 0; padding: 0; color: var(--md); cursor: pointer; font: inherit; text-decoration: underline; }
-.small-link { font-size: 14px; margin-top: 4px; display: inline-block; }
+.test-banner { position: sticky; top: 0; z-index: 50; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 8px 32px;
+  background: var(--warn-bg); color: var(--text); font-size: 14px; border-bottom: 1px solid var(--line); }
+.test-banner b { font-weight: 500; color: var(--warn); }
+.test-banner span { flex: 1; min-width: 200px; color: var(--text-2); }
+.linkish { background: none; border: 0; padding: 0; color: var(--text-2); cursor: pointer; font: inherit; text-decoration: underline;
+  text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+.linkish:hover { color: var(--text); text-decoration-color: currentColor; }
+.small-link { font-size: 13px; margin: 4px 12px 0 0; display: inline-block; }
 .tl-more.linkish { font-size: 12px; margin-top: 4px; display: block; }
-.chip .sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; background: var(--c); margin-right: 6px; }
-.search { flex: 1 1 200px; max-width: 320px; border: 1px solid var(--line); background: var(--sheet); border-radius: var(--radius-s); padding: 5px 10px; }
-label.check { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; cursor: pointer; }
+.search { flex: 1 1 200px; max-width: 320px; height: 32px; border: 1px solid var(--line-strong); background: var(--card); border-radius: var(--r-m); padding: 0 12px; }
+label.check { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; color: var(--text-2); cursor: pointer; }
+input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
 
 /* termiņu saraksts */
-.group-title { font: 600 15px/1 var(--font-head); color: var(--ink-soft); margin: 22px 0 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
-.group-title.alert { color: var(--bad); border-color: var(--bad); }
-.dl { display: grid; grid-template-columns: 64px 1fr auto; gap: 14px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--line); }
-.dl .date { text-align: center; border: 1px solid var(--ink); background: var(--sheet); padding: 4px 0 5px; }
-.dl .date .n { font: 700 24px/1 var(--font-head); display: block; }
-.dl .date .m { font-size: 12px; color: var(--ink-soft); }
+.group-title { font: 500 13px/16px var(--font); color: var(--text-2); margin: 24px 0 0; padding-bottom: 8px; border-bottom: 1px solid var(--line-strong); }
+.group-title.alert { color: var(--bad); }
+.dl { display: grid; grid-template-columns: 56px 1fr auto; gap: 16px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--line); }
+/* paraksts: datuma kartīte */
+.dl .date { text-align: center; border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--card); padding: 6px 0; }
+.dl .date .n { font: 500 22px/1 var(--font-fig); display: block; }
+.dl .date .m { font-size: 11px; line-height: 16px; color: var(--muted); }
 .dl .body { min-width: 0; }
-.dl .title { font-weight: 600; text-decoration: none; color: var(--ink); }
-.dl .title:hover { text-decoration: underline; }
-.kind { display: inline-block; font: 600 12px/1 var(--font-head); padding: 3px 6px; border-radius: var(--radius-s); color: #fff; background: var(--c); margin-right: 8px; vertical-align: 2px; }
-:root[data-theme="dark"] .kind { color: #0f2236; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .kind { color: #0f2236; } }
-.dl .meta { font-size: 14px; color: var(--ink-soft); margin-top: 2px; }
-.dl .meta span + span::before { content: "/"; margin: 0 7px; color: var(--line); }
-.dl .side { text-align: right; font-size: 14px; white-space: nowrap; }
-.dl .rel { font-weight: 600; }
+.kind { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--text-2); margin-right: 8px; vertical-align: 1px; }
+.kind::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--k-other)); }
+.dl .meta { font-size: 13px; color: var(--text-2); margin-top: 2px; }
+.dl .meta span + span::before { content: "·"; margin: 0 8px; color: var(--muted); }
+.dl .side { text-align: right; font-size: 13px; white-space: nowrap; }
+.dl .side .muted { color: var(--muted); }
+.dl .rel { font-weight: 500; font-size: 14px; }
 .dl .rel.soon { color: var(--bad); }
 .status { display: inline-block; margin-top: 4px; font-size: 13px; }
 .status.ok { color: var(--ok); } .status.todo { color: var(--warn); }
-.dl details { margin-top: 6px; }
-.dl details summary { cursor: pointer; font-size: 14px; color: var(--ink-soft); }
-.dl details pre { white-space: pre-wrap; font: 14px/1.5 var(--font); margin: 6px 0 0; max-width: 75ch; }
-.dl.done .date { border-color: var(--ok); color: var(--ok); border-width: 2px; }
-.dl.done .title { color: var(--ink-soft); }
-.dl.overdue .date { border-color: var(--bad); color: var(--bad); border-width: 2px; }
-.dl.overdue .rel { color: var(--bad); }
-.dl.past .date { border-color: var(--muted); color: var(--muted); }
-.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--ink-soft); margin: -4px 0 10px; }
-.legend i { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--c); margin-right: 6px; vertical-align: -1px; }
+.dl.done .date .n { color: var(--ok); }
+.dl.done .title { color: var(--text-2); }
+.dl.overdue .date { border-color: var(--bad); }
+.dl.overdue .date .n, .dl.overdue .rel { color: var(--bad); }
+.dl.past .date .n { color: var(--muted); }
 .dl.guess .date { border-style: dashed; }
-.empty { padding: 32px; border: 2px dashed var(--line); text-align: center; color: var(--ink-soft); }
-.empty .btn { margin-top: 12px; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--text-2); margin: 0 0 8px; }
+.legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin-right: 6px; vertical-align: 1px; }
+.empty { padding: 32px; border: 1px dashed var(--line-strong); border-radius: var(--r-l); text-align: center; color: var(--text-2); }
+.empty p { margin: 0; }
+.empty .btn { margin-top: 16px; }
 
-/* kartes / formas */
-.panel { background: var(--sheet); border: 1px solid var(--line); border-radius: var(--radius-m); padding: 18px 20px; margin-bottom: 18px; }
-.panel h4 { font: 600 17px/1.2 var(--font-head); margin: 0 0 4px; }
-.panel > .note { margin: 0 0 14px; }
-.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px 18px; }
-.field label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 4px; }
-.field input[type=text], .field input[type=email], .field input[type=number], .field select, .field textarea {
-  width: 100%; border: 1px solid var(--line); background: var(--paper); border-radius: var(--radius-s); padding: 7px 10px;
-}
-.field textarea { min-height: 64px; resize: vertical; }
-.field .hint { font-size: 13px; color: var(--ink-soft); margin-top: 3px; }
-.toggle { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
-.toggle input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--md); }
-.cats { display: flex; flex-wrap: wrap; gap: 6px 14px; }
-.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
-.suggest { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
-.suggest button { text-align: left; border: 1px dashed var(--line); background: none; padding: 4px 8px; cursor: pointer; font-size: 13px; border-radius: var(--radius-s); }
-/* termiņa logs */
-dialog#dlg, dialog#msdlg { width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 48px); border: 2px solid var(--ink); border-radius: var(--radius-m);
-  background: var(--sheet); color: var(--ink); padding: 18px 22px 22px; box-shadow: 0 18px 50px rgba(15, 34, 54, .28); }
+/* kartes, formas */
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-l); padding: 20px 24px; margin-bottom: 16px; }
+.panel h4 { font: 500 16px/1.3 var(--font); margin: 0 0 4px; }
+.panel > .note { margin: 0 0 16px; }
+.panel table td:first-child { color: var(--text-2); width: 160px; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px 20px; }
+.field label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px; }
+.field input[type=text], .field input[type=email], .field input[type=number], .field input[type=search], .field select, .field textarea {
+  width: 100%; height: 36px; border: 1px solid var(--line-strong); background: var(--bg); border-radius: var(--r-m); padding: 0 12px; }
+.field textarea { height: auto; min-height: 72px; padding: 8px 12px; resize: vertical; }
+.field .hint, .hint { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.toggle { display: flex; gap: 8px; align-items: center; cursor: pointer; font-size: 14px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+
+/* logi */
+dialog#dlg, dialog#msdlg { width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 48px); border: 1px solid var(--line); border-radius: 16px;
+  background: var(--card); color: var(--text); padding: 20px 24px 24px; box-shadow: 0 8px 24px rgba(0, 0, 0, .12); }
 dialog#msdlg { width: min(520px, calc(100vw - 24px)); }
 dialog#msdlg.ms-live { width: min(1340px, calc(100vw - 24px)); }
-dialog#dlg::backdrop, dialog#msdlg::backdrop { background: rgba(15, 34, 54, .45); }
+dialog::backdrop { background: rgba(0, 0, 0, .4); }
+dialog[open] { animation: rise 220ms var(--ease); }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 .dlg-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-#dlg-title { font: 700 26px/1.2 var(--font-head); margin: 10px 0 12px; }
-.facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 0 0 16px; font-size: 15px; }
-.facts dt { color: var(--ink-soft); }
+#dlg-title, #ms-title { font: 500 24px/1.2 var(--font); margin: 12px 0; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 8px 20px; margin: 0 0 16px; font-size: 14px; }
+.facts dt { color: var(--text-2); }
 .facts dd { margin: 0; }
-.fulltext { white-space: pre-wrap; font: 15px/1.6 var(--font); background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-s); padding: 12px 14px; max-height: 40vh; overflow: auto; margin: 0 0 16px; }
+.facts b { font-weight: 500; }
+.fulltext { white-space: pre-wrap; font: 14px/1.6 var(--font); background: var(--raised); border-radius: var(--r-m); padding: 12px 16px; max-height: 40vh; overflow: auto; margin: 0 0 16px; }
 .dlg-files { margin: 0 0 16px; padding: 0; list-style: none; }
-.dlg-files li { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.dlg-files li { display: flex; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .dlg-files li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.dlg-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.dlg-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.dlg-more { margin: 0 0 16px; }
+.dlg-note-bad { color: var(--bad); }
 .tl-mark, .dl .title { cursor: pointer; }
-button.title { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; text-align: left; color: var(--ink); }
-button.title:hover { text-decoration: underline; }
+button.title { background: none; border: 0; padding: 0; font: inherit; font-weight: 500; text-align: left; color: var(--text); }
+button.title:hover { text-decoration: underline; text-underline-offset: 3px; }
+
 /* faili */
-.where { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border: 2px solid var(--ink); background: var(--sheet); padding: 10px 14px; margin-bottom: 16px; }
-.where small { display: block; color: var(--ink-soft); font-size: 12px; }
-.where b { font: 600 16px/1.35 var(--font-head); overflow-wrap: anywhere; }
+.where { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--card);
+  border: 1px solid var(--line); border-radius: var(--r-l); padding: 12px 16px; margin-bottom: 16px; }
+.where small { display: block; color: var(--muted); font-size: 12px; }
+.where b { font-weight: 500; overflow-wrap: anywhere; }
 .where .row { margin: 0; }
-#out-warn { display: block; color: var(--bad); font-size: 13px; }
-.ffilters { display: grid; grid-template-columns: repeat(3, minmax(150px, 1fr)) minmax(200px, 2fr); gap: 10px 12px; margin-bottom: 10px; }
-.ffilters .field select, .ffilters .field input { width: 100%; border: 1px solid var(--line); background: var(--sheet); border-radius: var(--radius-s); padding: 6px 8px; }
-.bulk { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 8px 0; border-bottom: 2px solid var(--ink); position: sticky; top: 0; background: var(--paper); z-index: 2; }
-.ftable td.c { width: 30px; }
-.ftable td.name b { font-weight: 600; display: block; overflow-wrap: anywhere; }
-.ftable td.name small { color: var(--ink-soft); display: block; }
-.ftable .flinks { display: flex; gap: 4px 14px; flex-wrap: wrap; margin-top: 2px; }
-.ftable .fdl { font-size: 13px; text-decoration: none; }
-a.fdl { color: var(--md); }
+#out-warn { display: block; color: var(--text-2); font-size: 13px; }
+.ffilters { display: grid; grid-template-columns: repeat(3, minmax(160px, 1fr)) minmax(200px, 2fr); gap: 12px; margin-bottom: 12px; }
+.ffilters .field select, .ffilters .field input { background: var(--card); }
+.bulk { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--line-strong);
+  position: sticky; top: 0; background: var(--bg); z-index: 2; }
+.bulk .grow { flex: 1; }
+.ftable td.c { width: 32px; }
+.ftable td.name b { font-weight: 500; display: block; overflow-wrap: anywhere; }
+.ftable td.name small { color: var(--text-2); display: block; }
+.ftable .flinks { display: flex; gap: 4px 16px; flex-wrap: wrap; margin-top: 2px; }
+.ftable .fdl { font-size: 13px; }
 .ftable .fdl.ok { color: var(--ok); } .ftable .fdl.bad { color: var(--bad); }
-.ftable tr.sel { background: color-mix(in srgb, var(--md) 9%, transparent); }
+.ftable tr.sel { background: var(--raised); }
 .ftable td.act { white-space: nowrap; text-align: right; }
-.ftable td.act .btn + .btn { margin-left: 6px; }
-.course-head td { font: 600 16px/1.3 var(--font-head); padding-top: 18px; border-bottom: 2px solid var(--ink); }
+.ftable td.act .btn + .btn { margin-left: 8px; }
+.course-head td { font: 500 15px/1.3 var(--font); padding-top: 24px; border-bottom: 1px solid var(--line-strong); }
 .st { font-size: 13px; white-space: nowrap; }
-.st.here { color: var(--ok); } .st.missing { color: var(--bad); } .st.notdl, .st.other { color: var(--ink-soft); }
+.st.here { color: var(--ok); } .st.missing, .st.error { color: var(--bad); } .st.notdl, .st.other { color: var(--text-2); }
 @media (max-width: 760px) {
   .ffilters { grid-template-columns: 1fr 1fr; }
   .ffilters .grow { grid-column: 1 / -1; }
   .ftable .hide-m { display: none; }
-  .facts { grid-template-columns: 1fr; gap: 0 0; }
-  .facts dd { margin-bottom: 6px; }
+  .facts { grid-template-columns: 1fr; gap: 0; }
+  .facts dd { margin-bottom: 8px; }
 }
-.ccard { background: var(--sheet); border: 1px solid var(--line); border-left: 4px solid var(--ink); border-radius: var(--radius-m); padding: 14px 18px; margin-bottom: 14px; scroll-margin-top: 16px; }
-.ccard.flash { outline: 3px solid var(--bad); outline-offset: 2px; }
-.ccard h4 { font: 600 18px/1.25 var(--font-head); margin: 0 0 8px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.ccard h4 a { font: 500 14px/1.4 var(--font); }
-.ccard .people { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-bottom: 10px; }
-.ccard .person b { display: block; font-weight: 600; }
+
+/* konsultācijas */
+.ccard { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-l); padding: 16px 20px; margin-bottom: 12px; scroll-margin-top: 16px;
+  transition: border-color 300ms var(--ease); }
+.ccard.flash { border-color: var(--accent); }
+.ccard h4 { font: 500 16px/1.3 var(--font); margin: 0 0 12px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ccard h4 a { font: 400 14px/1.4 var(--font); color: var(--text-2); }
+.ccard .people { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 12px; }
+.ccard .person b { display: block; font-weight: 500; }
 .ccard .person a, .ccard .person span { font-size: 14px; }
+.ccard .person a + a { margin-left: 12px; }
 .citem { border-top: 1px solid var(--line); padding: 8px 0; }
-.citem pre { white-space: pre-wrap; font: 15px/1.5 var(--font); margin: 0; }
+.citem pre { white-space: pre-wrap; font: 14px/1.5 var(--font); margin: 0; }
 .citem .tags { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; font-size: 13px; }
-.citem .tags span { border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
-.citem small { color: var(--ink-soft); }
-.cevent { font-weight: 600; }
+.citem .tags span { background: var(--raised); border-radius: 4px; padding: 0 8px; }
+.citem a.join { font-size: 14px; margin-right: 12px; }
+.citem small { color: var(--text-2); }
+.cevent { font-weight: 500; }
 .dl .consult-link { color: var(--bad); }
-.folder-row { display: flex; gap: 8px; align-items: center; }
-.folder-row input { flex: 1; min-width: 0; }
-.move-box { margin-top: 10px; padding: 12px 14px; border: 2px solid var(--md); border-radius: var(--radius-m); background: color-mix(in srgb, var(--md) 7%, transparent); }
-.move-box p { margin: 0 0 6px; }
-.move-box .row { margin-top: 4px; }
-.move-box[hidden] { display: none; }
-.savebar { position: sticky; bottom: 0; background: var(--paper); border-top: 2px solid var(--ink); padding: 12px 0; display: flex; gap: 12px; align-items: center; margin-top: 8px; }
-.pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 13px; border: 1px solid currentColor; }
+.savebar { position: sticky; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); padding: 12px 0; display: flex; gap: 12px; align-items: center; margin-top: 8px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; }
+.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .pill.ok { color: var(--ok); } .pill.bad { color: var(--bad); } .pill.warn { color: var(--warn); }
 
 /* tabulas, dokumenti */
 table { border-collapse: collapse; width: 100%; font-size: 14px; }
-th { text-align: left; font-weight: 600; color: var(--ink-soft); border-bottom: 2px solid var(--ink); padding: 6px 8px; }
-td { border-bottom: 1px solid var(--line); padding: 6px 8px; vertical-align: top; }
-td.path { word-break: break-word; }
-.doc { background: var(--sheet); border: 1px solid var(--line); padding: 8px 28px 24px; border-radius: var(--radius-m); max-width: 860px; }
-.doc h1, .doc h2, .doc h3 { font-family: var(--font-head); }
-.doc pre { background: var(--paper); padding: 10px 12px; overflow-x: auto; border-radius: var(--radius-s); }
+th { text-align: left; font-weight: 500; font-size: 13px; color: var(--text-2); border-bottom: 1px solid var(--line-strong); padding: 8px; }
+td { border-bottom: 1px solid var(--line); padding: 8px; vertical-align: top; }
+.doc { background: var(--card); border: 1px solid var(--line); padding: 8px 24px 24px; border-radius: var(--r-l); max-width: 860px; }
+.doc h1, .doc h2, .doc h3, .doc h4 { font-weight: 500; }
+.doc strong { font-weight: 600; }
+.doc pre { background: var(--raised); padding: 12px; overflow-x: auto; border-radius: var(--r-s); }
 .doc code { font-size: 0.92em; }
-.doc table { margin: 10px 0; }
-pre.log { background: var(--sheet); border: 1px solid var(--line); padding: 12px; font-size: 12.5px; line-height: 1.45; max-height: 70vh; overflow: auto; white-space: pre-wrap; }
-.toast {
-  position: fixed; right: 16px; bottom: 16px; max-width: min(460px, calc(100vw - 32px)); background: var(--ink); color: var(--sheet);
-  padding: 12px 16px; border-radius: var(--radius-m); white-space: pre-wrap; font-size: 14px; z-index: 10;
-  transform: translateY(20px); opacity: 0; transition: .2s; pointer-events: none;
-}
+.doc table { margin: 12px 0; }
+pre.log { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-m); padding: 12px; font: 12px/1.5 ui-monospace, "SF Mono", Menlo, monospace;
+  max-height: 70vh; overflow: auto; white-space: pre-wrap; }
+.lastjob pre { white-space: pre-wrap; margin: 0 0 8px; font: 14px/1.5 var(--font); }
+.toast { position: fixed; right: 16px; bottom: 16px; max-width: min(460px, calc(100vw - 32px)); background: var(--text); color: var(--bg);
+  padding: 12px 16px; border-radius: var(--r-m); white-space: pre-wrap; font-size: 14px; z-index: 10;
+  transform: translateY(8px); opacity: 0; transition: transform 200ms var(--ease), opacity 200ms var(--ease); pointer-events: none; }
 .toast.on { transform: none; opacity: 1; pointer-events: auto; }
 .toast.bad { background: var(--bad); color: #fff; }
-footer { color: var(--ink-soft); font-size: 13px; padding: 20px 0 40px; display: flex; gap: 16px; flex-wrap: wrap; align-items: center; border-top: 1px solid var(--line); }
-footer button.link { background: none; border: 0; color: var(--md); cursor: pointer; padding: 0; font-size: 13px; text-decoration: underline; }
+footer { color: var(--muted); font-size: 13px; padding: 24px 0 40px; display: flex; gap: 16px; flex-wrap: wrap; align-items: center; border-top: 1px solid var(--line); }
+footer a, footer button.link { color: var(--muted); font-size: 13px; }
 
 @media (max-width: 760px) {
-  .brand h1 { font-size: 30px; }
-  .stamp { grid-template-columns: 1fr 1fr; width: 100%; }
-  .stamp > div { border-bottom: 1px solid var(--ink); }
-  .stamp > div:nth-child(2n) { border-right: 0; }
-  .stamp > div:nth-child(3) { grid-column: 1 / -1; border-right: 0; }
-  .stamp > div:last-child { grid-column: 1 / -1; border-bottom: 0; }
+  .head { padding: 16px 0; }
+  .stamp { gap: 16px; width: 100%; }
+  .stamp > div:last-child { width: 100%; }
   .stamp > div:last-child .btn { width: 100%; }
-  .dl { grid-template-columns: 52px 1fr; }
+  .dl { grid-template-columns: 48px 1fr; }
   .dl .side { grid-column: 2; text-align: left; }
+  .test-banner { padding: 8px 16px; }
 }
-/* web lapa (estudijas.lodelo.de): darbvirsmas lietas paslēptas, dažas tikai webā */
-dialog#msdlg { padding: 22px 26px 24px; }
-.ms-steps { display: flex; gap: 6px; list-style: none; padding: 0; margin: 4px 0 18px; font-size: 13px; color: var(--ink-soft); }
-.ms-steps li { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; padding-top: 8px; border-top: 3px solid var(--line); }
-.ms-steps li span { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line); font-size: 11px; }
-.ms-steps li.on { color: var(--ink); font-weight: 600; border-top-color: var(--ink); }
-.ms-steps li.on span { background: var(--ink); color: var(--sheet); border-color: var(--ink); }
+
+/* RTU pieteikšanās logs */
+.ms-steps { display: flex; gap: 8px; list-style: none; padding: 0; margin: 4px 0 20px; font-size: 13px; color: var(--muted); }
+.ms-steps li { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 8px;
+  padding-top: 8px; border-top: 2px solid var(--line-strong); }
+.ms-steps li span { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line-strong); font-size: 11px; }
+.ms-steps li.on { color: var(--text); font-weight: 500; border-top-color: var(--text); }
+.ms-steps li.on span { background: var(--text); color: var(--bg); border-color: var(--text); }
 .ms-steps li.ok { border-top-color: var(--ok); }
-@media (max-width: 520px) {
-  .ms-steps li { flex: 0 0 auto; font-size: 0; gap: 0; padding-right: 10px; }
-  .ms-steps li span { font-size: 11px; }
-  .ms-steps li.on { flex: 1 1 auto; font-size: 13px; gap: 6px; }
-}
 .ms-steps li.ok span { background: var(--ok); color: #fff; border-color: var(--ok); }
-.ms-go { width: 100%; padding: 11px; font-size: 16px; }
-.ms-wait { display: flex; align-items: center; gap: 12px; padding: 22px 0; color: var(--ink-soft); }
-.spin { width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--ink); animation: spin .8s linear infinite; flex: none; }
+@media (max-width: 520px) {
+  .ms-steps li { flex: 0 0 auto; font-size: 0; gap: 0; padding-right: 8px; }
+  .ms-steps li span { font-size: 11px; }
+  .ms-steps li.on { flex: 1 1 auto; font-size: 13px; gap: 8px; }
+}
+.ms-go { width: 100%; height: 44px; font-size: 15px; }
+.ms-wait { display: flex; align-items: center; gap: 12px; padding: 24px 0; color: var(--text-2); }
+.spin { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line-strong); border-top-color: var(--text); animation: spin .8s linear infinite; flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .ms-text { max-height: 160px; overflow: auto; font-size: 13px; }
-.rem-list { display: grid; gap: 6px; margin-bottom: 8px; }
-.rem-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
-.field .rem-row input[type=number], .rem-row input { width: 4.2em; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--sheet); color: var(--ink); font: inherit; text-align: right; }
-.rem-row span { color: var(--ink-soft); font-size: 14px; }
-.rem-row .rem-x { margin-left: 4px; }
-.cal-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 14px; }
-details.ics-more { margin: 4px 0 14px; }
-details.ics-more summary { cursor: pointer; color: var(--ink-soft); font-size: 14px; }
-.ms-form { display: grid; gap: 10px; margin: 6px 0 4px; }
-.ms-form input { font: inherit; font-size: 17px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-s);
-  background: var(--sheet); color: var(--ink); width: 100%; box-sizing: border-box; }
-.ms-num { font: 700 64px/1 var(--font-head); text-align: center; letter-spacing: .04em; margin: 14px 0 6px; }
+.ms-form { display: grid; gap: 8px; margin: 8px 0 4px; }
+.ms-form input { height: 44px; font-size: 16px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r-m); background: var(--bg); color: var(--text); width: 100%; }
+.ms-num { font: 500 64px/1 var(--font-fig); text-align: center; margin: 16px 0 8px; }
 .ms-err { color: var(--bad); font-weight: 500; }
-.ms-shot { display: block; width: 100%; max-width: 460px; margin: 8px auto; border: 1px solid var(--line); border-radius: var(--radius-s); cursor: crosshair; }
+.ms-shot { display: block; width: 100%; max-width: 460px; margin: 8px auto; border: 1px solid var(--line); border-radius: var(--r-s); cursor: crosshair; }
 .ms-opts { display: grid; gap: 8px; }
-.ms-opts .btn { text-align: left; justify-content: flex-start; }
-.ms-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
-.copyrow { display: flex; gap: 8px; }
-.copyrow input { flex: 1; min-width: 0; font: 13px/1.4 ui-monospace, monospace; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--paper, transparent); color: var(--ink); }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.ms-opts .btn { justify-content: flex-start; }
+.ms-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; align-items: center; }
+.ms-foot .grow { flex: 1; }
+.ms-done h3 { margin: 16px 0 8px; }
+.ms-live-frame { display: block; width: 100%; height: min(900px, 72vh); border: 1px solid var(--line); border-radius: var(--r-m); background: #000; }
+.rem-list { display: grid; gap: 8px; margin-bottom: 8px; }
+.rem-row { display: flex; align-items: center; gap: 6px; }
+.field .rem-row input { width: 4.5em; height: 32px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--bg); color: var(--text); text-align: right; }
+.rem-row span { color: var(--text-2); font-size: 13px; }
+.rem-row .rem-x { margin-left: 4px; }
+.cal-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; align-items: center; }
+details.ics-more { margin: 4px 0 16px; }
+details.ics-more summary { cursor: pointer; color: var(--text-2); font-size: 14px; }
+.copyrow { display: flex; gap: 8px; margin-top: 8px; }
+.copyrow input { flex: 1; min-width: 0; height: 32px; font: 13px/1.4 ui-monospace, "SF Mono", Menlo, monospace; padding: 0 8px;
+  border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--bg); color: var(--text); }
+.btn.small { height: 32px; padding: 0 12px; font-size: 13px; }
+.btn.ghost { background: transparent; }
+.btn.ghost:hover { background: var(--raised); }
+.btn.danger { color: var(--bad); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
@@ -340,7 +305,7 @@ details.ics-more summary { cursor: pointer; color: var(--ink-soft); font-size: 1
         <div><small>Students</small><b id="st-user">—</b></div>
         <div><small>Programma, grupa</small><b id="st-filter">—</b></div>
         <div><small>Pēdējā sinhronizācija</small><b id="st-last">—</b></div>
-        <div><button class="btn" id="btn-sync" type="button">Sinhronizēt tagad</button></div>
+        <div><button class="btn primary" id="btn-sync" type="button">Sinhronizēt tagad</button></div>
       </div>
     </div>
     <div class="progress" id="progress" aria-live="polite">
@@ -361,7 +326,7 @@ details.ics-more summary { cursor: pointer; color: var(--ink-soft); font-size: 1
     <button role="tab" data-tab="jaunumi" aria-selected="false">Jaunumi<span class="count" id="cnt-new"></span></button>
     <button role="tab" data-tab="faili" aria-selected="false">Faili</button>
     <button role="tab" data-tab="iestatijumi" aria-selected="false">Iestatījumi</button>
-    <button role="tab" data-tab="help" aria-selected="false">Help</button>
+    <button role="tab" data-tab="help" aria-selected="false">Palīdzība</button>
   </nav>
 
   <main>
@@ -378,7 +343,7 @@ details.ics-more summary { cursor: pointer; color: var(--ink-soft); font-size: 1
       <div class="legend"><span><i style="--c:var(--ok)"></i>iesniegts vai izpildīts</span>
         <span><i style="--c:var(--bad)"></i>nokavēts (nav iesniegts)</span>
         <span><i style="--c:var(--muted)"></i>pagājis</span>
-        <span><i style="--c:var(--ink)"></i>gaidāms</span></div>
+        <span><i style="--c:var(--text)"></i>gaidāms</span></div>
       <div id="dl-list"></div>
       <div id="hidden-box"></div>
     </section>
@@ -421,8 +386,8 @@ details.ics-more summary { cursor: pointer; color: var(--ink-soft); font-size: 1
       <div class="bulk" id="bulk">
         <label class="check"><input type="checkbox" id="sel-all"> Atzīmēt redzamos</label>
         <span class="muted" id="sel-count"></span>
-        <span style="flex:1"></span>
-        <button class="btn small" id="dl-selected" type="button" disabled>Lejupielādēt atzīmētos</button>
+        <span class="grow"></span>
+        <button class="btn primary small" id="dl-selected" type="button" disabled>Lejupielādēt atzīmētos</button>
         <button class="btn ghost small" id="zip-selected" type="button" disabled>Saglabāt ZIP</button>
         <button class="btn ghost small" id="sel-clear" type="button" disabled>Notīrīt</button>
       </div>
@@ -456,7 +421,7 @@ details.ics-more summary { cursor: pointer; color: var(--ink-soft); font-size: 1
         <div class="panel">
           <h4><span>Faili</span></h4>
           <p class="note">Lapa dokumentus automātiski nelejupielādē: cilnē Faili redzams viss, kas ir estudijās, un serveris ielādē tikai tos, ko atzīmē.</p>
-          <div class="form-grid" style="margin-top:14px">
+          <div class="form-grid">
             <div class="field"><label for="f-max">Maksimālais faila izmērs, MB</label>
               <input type="number" id="f-max" name="download_max_mb" min="1"></div>
             <div class="field"><label for="f-excl">Izslēgtie kursi</label>
@@ -474,7 +439,7 @@ details.ics-more summary { cursor: pointer; color: var(--ink-soft); font-size: 1
           <div id="web-cal"></div>
           <div class="form-grid">
             <div>
-              <label class="toggle" style="margin-top:10px"><input type="checkbox" name="include_text_dates"> <span>Arī datumi no paziņojumiem</span></label>
+              <label class="toggle"><input type="checkbox" name="include_text_dates"> <span>Arī datumi no paziņojumiem</span></label>
             </div>
             <div class="field"><label>Atgādinājumi pirms termiņa</label>
               <div class="rem-list" id="rem-list"></div>
@@ -493,9 +458,8 @@ details.ics-more summary { cursor: pointer; color: var(--ink-soft); font-size: 1
         </div>
 
         <div class="savebar">
-          <button class="btn" type="submit">Saglabāt iestatījumus</button>
+          <button class="btn primary" type="submit">Saglabāt iestatījumus</button>
           <span class="muted" id="save-state"></span>
-          <span style="flex:1"></span>
         </div>
       </form>
     </section>
@@ -537,7 +501,7 @@ details.ics-more summary { cursor: pointer; color: var(--ink-soft); font-size: 1
     <div class="muted">RTU konts · Microsoft</div>
     <button class="btn ghost small" type="button" id="ms-close" aria-label="Aizvērt">Aizvērt</button>
   </div>
-  <h2 id="ms-title" style="font:700 24px/1.2 var(--font-head);margin:10px 0 8px">Pieteikties e-studijās</h2>
+  <h2 id="ms-title">Pieteikties e-studijās</h2>
   <div id="ms-body"></div>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
@@ -549,8 +513,8 @@ details.ics-more summary { cursor: pointer; color: var(--ink-soft); font-size: 1
 const TOKEN = "__TOKEN__";
 document.documentElement.classList.add("web");
 const KIND = {
-  KD: "var(--kd)", "Eksāmens": "var(--kd)", Tests: "var(--test)", MD: "var(--md)",
-  LD: "var(--ld)", PD: "var(--ld)", "Termiņš": "var(--muted)", Uzdevums: "var(--muted)", Notikums: "var(--other)"
+  KD: "var(--k-kd)", "Eksāmens": "var(--k-kd)", Tests: "var(--k-test)", MD: "var(--k-md)",
+  LD: "var(--k-ld)", PD: "var(--k-ld)", "Termiņš": "var(--k-other)", Uzdevums: "var(--k-other)", Notikums: "var(--k-other)"
 };
 const FILTER_KINDS = [["KD", "KD, eksāmeni", ["KD", "Eksāmens"]], ["MD", "MD", ["MD"]], ["Tests", "Testi", ["Tests"]],
   ["LD", "LD, PD", ["LD", "PD"]], ["other", "Citi", null]];
@@ -699,10 +663,9 @@ async function loadStatus() {
   catch (e) { clearTimeout(pollTimer); pollTimer = setTimeout(loadStatus, 5000); return; }
   const s = STATUS;
   if (s.test_mode && !$("#test-banner")) {        // /test: pagaidu konts "kā jauns lietotājs"
-    document.body.prepend(el("div", { id: "test-banner", role: "status",
-      style: "position:sticky;top:0;z-index:50;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 16px;background:#7a4b00;color:#fff;font-size:14px" },
-      el("b", { text: "TESTA REŽĪMS" }), el("span", { text: "Tu redzi lapu kā jauns lietotājs. Tavs konts nav aiztikts.", style: "flex:1;min-width:200px" }),
-      el("a", { href: "/test", text: "Sākt no jauna", style: "color:#fff" }),
+    document.body.prepend(el("div", { id: "test-banner", class: "test-banner", role: "status" },
+      el("b", { text: "Testa režīms" }), el("span", { text: "Tu redzi lapu kā jauns lietotājs. Tavs konts nav aiztikts." }),
+      el("a", { href: "/test", text: "Sākt no jauna" }),
       el("button", { class: "btn small", type: "button", onclick: () => postForm("/test/end") }, "Beigt testu")));
   }
   $("#st-user").textContent = s.auth.fullname || VIEW.user || (s.auth.mode ? "pieteicies" : "nav pieteicies");
@@ -716,7 +679,7 @@ async function loadStatus() {
   const p = s.progress, bar = $("#progress");
   bar.classList.toggle("on", busy);
   if (busy) {
-    $("#pfill").style.width = (p.active ? p.percent : 4) + "%";
+    $("#pfill").style.transform = `scaleX(${(p.active ? p.percent : 4) / 100})`;
     const bytes = p.bytes_total ? `, ${(p.bytes_done / 1048576).toFixed(1)} no ${(p.bytes_total / 1048576).toFixed(1)} MB` : "";
     $("#ptxt").textContent = p.active ? `${p.title}: ${p.count} no ${p.total}${bytes}${p.label ? `. ${p.label}` : ""}`
       : (p.lines.slice(-1)[0] || `${s.job.name} sākta…`);
@@ -798,7 +761,7 @@ function renderKindFilters() {
 function dlRow(d) {
   const due = new Date(d.due), n = dayDiff(d.due);
   const guess = d.source === "teksts";
-  const status = d.status ? el("span", { class: "status " + (d.done ? "ok" : "todo"), text: (d.done ? "✓ " : "") + d.status }) : null;
+  const status = d.status ? el("span", { class: "status " + (d.done ? "ok" : "todo"), text: d.status }) : null;
   const relLabel = { "tev": "tavai grupai" }[d.relevance] || d.relevance;
   const src = guess ? d.title.replace(/^[^(]*\((.*)\)$/, "$1") : "";
   const meta = el("div", { class: "meta" }, el("span", { text: d.course_full || d.course }),
@@ -833,12 +796,12 @@ function renderDeadlines() {
     list.append(el("div", { class: "empty" },
       el("p", { text: expired ? "E-studiju piekļuve beigusies. Piesakies ar RTU kontu no jauna — pietiek ar telefonu."
         : "Piesakies ar savu RTU kontu, lai lapa varētu nolasīt tavas estudijas. Dators nav vajadzīgs." }),
-      el("button", { class: "btn", type: "button", onclick: startLogin }, expired ? "Pieteikties no jauna" : "Pieteikties")));
+      el("button", { class: "btn primary", type: "button", onclick: startLogin }, expired ? "Pieteikties no jauna" : "Pieteikties")));
     $("#cnt-dl").textContent = ""; return;
   }
   if (!VIEW.generated) {
     list.append(el("div", { class: "empty" }, el("p", { text: "Vēl nav sinhronizēts. Pirmā reize var aizņemt dažas minūtes." }),
-      el("button", { class: "btn", type: "button", onclick: startSync }, "Sinhronizēt tagad")));
+      el("button", { class: "btn primary", type: "button", onclick: startSync }, "Sinhronizēt tagad")));
     return;
   }
   const q = ui.q.toLowerCase(), now = new Date();
@@ -879,7 +842,7 @@ function renderDeadlines() {
   const hb = $("#hidden-box"); hb.replaceChildren();
   const hidden = VIEW.hidden || [], otherFiles = (VIEW.report || {}).other || [];
   if (hidden.length || otherFiles.length) {
-    const det = el("details", { style: "margin-top:28px" },
+    const det = el("details", { style: "margin-top:32px" },
       el("summary", { class: "muted", text: `Citām grupām un programmām paslēpts: ${hidden.length} termiņi, ${otherFiles.length} faili` }),
       el("p", { class: "note", text: "Ja kaut kas no šī ir tavs, pārbaudi programmu un grupu iestatījumos." }),
       ...hidden.map(dlRow),
@@ -955,7 +918,6 @@ async function loadFiles() {
   try { FD = await api("/api/files"); } catch (e) { FD = { files: [], output_dir: "" }; }
   $("#out-path").textContent = FD.output_dir || STATUS.output_dir || "—";
   const dlLink = STATUS.drive && STATUS.drive.enabled ? "https://drive.google.com/drive/search?q=%22RTU%20estudijas%22" : "";
-  $("#out-warn").style.color = "var(--ink-soft)";
   $("#out-warn").textContent = STATUS.download_all
     ? "Visi faili tiek glabāti serverī (var atvērt šeit un tos redz Claude)." + (STATUS.drive && STATUS.drive.enabled
       ? " Uz Google Drive: atzīmē vajadzīgos un spied “Likt Drive”." : "")
@@ -1106,7 +1068,7 @@ function renderConsult() {
     shown++;
     const people = [...c.teachers.map(t => el("div", { class: "person" }, el("b", { text: t.name }),
         t.email ? el("a", { href: `mailto:${t.email}`, text: t.email }) : el("span", { class: "muted", text: "e-pasts nav redzams" }),
-        t.url ? el("a", { href: t.url, target: "_blank", rel: "noopener", style: "margin-left:10px", text: "profils" }) : null)),
+        t.url ? el("a", { href: t.url, target: "_blank", rel: "noopener", text: "profils" }) : null)),
       ...c.other_emails.map(m => el("div", { class: "person" }, el("b", { text: m.name || "E-pasts no kursa teksta" }),
         el("a", { href: `mailto:${m.email}`, text: m.email })))];
     const card = el("div", { class: "ccard", id: `consult-${c.course_id}` },
@@ -1119,7 +1081,7 @@ function renderConsult() {
     for (const i of c.items) card.append(el("div", { class: "citem" },
       el("pre", { text: i.text }),
       (i.when || i.place) ? el("div", { class: "tags" }, i.when ? el("span", { text: i.when }) : null, i.place ? el("span", { text: i.place }) : null) : null,
-      ...i.links.map(u => el("a", { href: u, target: "_blank", rel: "noopener", style: "font-size:14px;margin-right:10px", text: /teams|zoom/i.test(u) ? "pievienoties tiešsaistē" : u })),
+      ...i.links.map(u => el("a", { class: "join", href: u, target: "_blank", rel: "noopener", text: /teams|zoom/i.test(u) ? "pievienoties tiešsaistē" : u })),
       el("small", {}, "Avots: ", el("a", { href: i.url, target: "_blank", rel: "noopener", text: i.source }))));
     if (!c.items.length && !c.events.length) card.append(el("p", { class: "note", text: "Konsultāciju laiki kursā nav atrasti. Raksti pasniedzējam vai skaties RTU konsultāciju grafikā." }));
     box.append(card);
@@ -1154,20 +1116,20 @@ function openDeadline(d) {
           : el("button", { class: "btn ghost small", type: "button", onclick: () => downloadKeys([f.key]) }, DL_WORD));
     })));
     const missing = files.filter(f => fileState(f) !== "here");
-    if (missing.length > 1) body.push(el("button", { class: "btn small", type: "button", style: "margin:-6px 0 16px",
+    if (missing.length > 1) body.push(el("button", { class: "btn small dlg-more", type: "button",
       onclick: () => downloadKeys(missing.map(f => f.key)) }, `${DL_WORD} visus ${missing.length}`));
   }
   const cons = consultFor(d.course_id);
   const overdueD = !d.done && d.status && new Date(d.due) < new Date();
   if (overdueD && cons) {
     const t = cons.teachers.filter(x => x.email).concat(cons.other_emails);
-    body.push(el("p", { class: "note", style: "color:var(--bad)" }, "Termiņš ir nokavēts. ",
+    body.push(el("p", { class: "note dlg-note-bad" }, "Termiņš ir nokavēts. ",
       t.length ? ["Pasniedzējs: ", ...t.slice(0, 2).flatMap((x, k) => [k ? ", " : "", el("a", { href: `mailto:${x.email}`, text: `${x.name || x.email}` })]), ". "] : null,
       cons.items.length || cons.events.length ? "Konsultāciju laiki ir atrasti." : "Konsultāciju laiki kursā nav atrasti."));
   }
   body.push(el("div", { class: "dlg-actions" },
     cons && hasConsultInfo(cons) ? el("button", { class: overdueD ? "btn" : "btn ghost", type: "button", onclick: () => gotoConsult(d.course_id) }, "Konsultācijas") : null,
-    d.url ? el("a", { class: "btn", href: d.url, target: "_blank", rel: "noopener" }, guess ? "Atvērt avotu estudijās" : "Atvērt estudijās") : null,
+    d.url ? el("a", { class: "btn primary", href: d.url, target: "_blank", rel: "noopener" }, guess ? "Atvērt avotu estudijās" : "Atvērt estudijās") : null,
     course ? el("a", { class: "btn ghost", href: course.url, target: "_blank", rel: "noopener" }, "Atvērt kursu") : null,
     files.length ? el("button", { class: "btn ghost", type: "button", onclick: () => { dlg.close(); fui.dl = d.uid; fui.course = ""; fui.status = ""; $("#ff-status").value = ""; fui.cats.clear(); showTab("faili"); } }, "Rādīt failos") : null));
   $("#dlg-body").replaceChildren(...body.flat());
@@ -1199,7 +1161,7 @@ function remRow(min = 0) {
     onchange: () => saveConfig() });
   return el("div", { class: "rem-row" }, num(d, 28, "dienas"), el("span", { text: "d" }), num(h, 23, "stundas"), el("span", { text: "h" }),
     num(m, 59, "minūtes"), el("span", { text: "min" }),
-    el("button", { class: "btn ghost small rem-x", type: "button", "aria-label": "Noņemt", onclick: e => { e.target.closest(".rem-row").remove(); saveConfig(); } }, "✕"));
+    el("button", { class: "btn ghost small rem-x", type: "button", onclick: e => { e.target.closest(".rem-row").remove(); saveConfig(); } }, "Noņemt"));
 }
 function renderReminders(list) { const b = $("#rem-list"); if (b) b.replaceChildren(...[...list].sort((a, b) => b - a).map(remRow)); }
 function remValues() {
@@ -1251,14 +1213,14 @@ function renderAccount() {
     kids.push(el("p", { class: "note", text: "Nav pieslēgts. Piesakies ar RTU e-pastu, paroli un Authenticator apstiprinājumu — tieši šeit, arī no telefona." }));
   }
   kids.push(el("div", { class: "row" },
-    el("button", { class: a.mode ? "btn ghost" : "btn", type: "button", onclick: openMsLogin }, a.mode ? "Pieteikties no jauna" : "Pieteikties ar RTU kontu"),
+    el("button", { class: a.mode ? "btn" : "btn primary", type: "button", onclick: openMsLogin }, a.mode ? "Pieteikties no jauna" : "Pieteikties ar RTU kontu"),
     a.mode || a.expired ? el("button", { class: "btn danger small", type: "button", onclick: async () => {
       if (!confirm("Izdzēst e-studiju sesiju no servera? Termiņi un faili paliek, bet sinhronizācija apstāsies.")) return;
       try { await post("/api/logout"); toast("E-studiju sesija izdzēsta no servera"); loadStatus(); } catch (e) { toast(e.message, true); }
     } }, "Aizmirst piekļuvi") : null),
     el("p", { class: "note", text: "Parole tiek ierakstīta Microsoft pieteikšanās logā servera pārlūkā un uzreiz aizmirsta: to neglabā ne lapa, ne serveris. Paliek tikai e-studiju sesija (šifrēta), ko vari izdzēst jebkurā brīdī." }));
 
-  kids.push(el("h4", { text: "Lapas konts", style: "margin-top:1.2em" }),
+  kids.push(el("h4", { text: "Lapas konts", style: "margin-top:24px" }),
     el("p", { class: "note", text: `Pieteicies ar Google: ${STATUS.account ? STATUS.account.email : ""}` }),
     el("div", { class: "row" },
       el("button", { class: "btn ghost small", type: "button", onclick: () => postForm("/logout") }, "Iziet"),
@@ -1279,7 +1241,7 @@ function renderWebPanels() {
       el("p", { class: "note", text: "Tavā Drive ir mape “RTU estudijas” ar kursu apakšmapēm un kopsavilkumiem (termiņi, paziņojumi). Dokumenti tur nonāk tikai tie, ko atzīmē un spied “Likt Drive” (vai palūdz Claude), tātad Drive nepiepildās. Lapa redz tikai pašas izveidotās mapes un failus." }),
       el("label", { class: "toggle" }, el("input", { type: "checkbox", name: "drive_enabled", checked: !!d.enabled, disabled: !d.connected,
         onchange: () => saveConfig().then(loadStatus) }), el("span", { text: "Likt failus Google Drive" })),
-      el("div", { class: "row", style: "margin-top:10px" },
+      el("div", { class: "row" },
         d.connected ? el("span", { class: "pill ok", text: "Drive pieslēgts" }) : el("span", { class: "pill warn", text: "nav pieslēgts" }),
         d.connected ? el("a", { class: "btn ghost small", href: d.folder_url || "https://drive.google.com/drive/my-drive", target: "_blank", rel: "noopener" }, "Atvērt Drive mapi")
           : googleBtn("Pieslēgt Google"),
@@ -1294,7 +1256,7 @@ function renderWebPanels() {
       el("p", { class: "note", text: "Pievieno šo lapu Claude kā savienotāju, un Claude varēs izlasīt tavus termiņus, jaunumus un visus kursu failus no servera (piem., “uztaisi kopsavilkumu par fizikas lekcijām”), kā arī pēc tava lūguma ielikt failus Drive." }),
       el("label", { class: "toggle" }, el("input", { type: "checkbox", name: "download_all", checked: !!STATUS.download_all,
         onchange: () => saveConfig().then(loadStatus) }), el("span", { text: "Glabāt visus failus serverī (ne tikai atzīmētos)" })),
-      el("div", { class: "copyrow", style: "margin-top:10px" }, inp, el("button", { class: "btn small", type: "button", onclick: () => copyText(STATUS.claude_url) }, "Kopēt")),
+      el("div", { class: "copyrow" }, inp, el("button", { class: "btn small", type: "button", onclick: () => copyText(STATUS.claude_url) }, "Kopēt")),
       el("details", { class: "ics-more", open: wasOpen }, el("summary", { text: "Kā pievienot" }),
         el("ol", { class: "note" },
           el("li", { text: "claude.ai → Settings → Connectors → Add custom connector." }),
@@ -1319,7 +1281,7 @@ function renderWebPanels() {
         el("a", { class: "btn small", href: GCAL_HOME, target: "_blank", rel: "noopener" }, "Atvērt kalendāru"),
         el("a", { class: "btn ghost small", href: STATUS.ics_download || STATUS.ics_url, download: "termini.ics" }, "Lejupielādēt .ics")),
       el("details", { class: "ics-more", open: wasOpen }, el("summary", { text: "Cits kalendārs (Outlook, Apple): abonēšanas saite" }),
-        el("div", { class: "copyrow", style: "margin-top:8px" }, inp, el("button", { class: "btn small", type: "button", onclick: () => copyText(STATUS.ics_url) }, "Kopēt")),
+        el("div", { class: "copyrow" }, inp, el("button", { class: "btn small", type: "button", onclick: () => copyText(STATUS.ics_url) }, "Kopēt")),
         el("p", { class: "hint", text: "Saite ir slepena: kas to zina, redz tavus termiņus." }),
         el("button", { class: "btn ghost small", type: "button", onclick: () => {
           if (confirm("Nomainīt saiti? Vecā pārstās strādāt.")) postForm("/settings/ics/reset"); } }, "Nomainīt saiti")));
@@ -1389,8 +1351,7 @@ function renderMs(st) {
     kids.push(el("p", { class: "note", text: st.message }));
     if (STATUS.live_url) {
       let frame = $("#ms-live");
-      if (!frame) frame = el("iframe", { id: "ms-live", src: STATUS.live_url, title: "Servera pārlūka logs",
-        style: "display:block;width:100%;height:min(900px,72vh);border:1px solid var(--line);border-radius:8px;background:#000" });
+      if (!frame) frame = el("iframe", { id: "ms-live", class: "ms-live-frame", src: STATUS.live_url, title: "Servera pārlūka logs" });
       kids.push(frame, el("p", { class: "hint" }, "Ja logs neparādās, ",
         el("a", { href: STATUS.live_url, target: "_blank", rel: "noopener", text: "atver to jaunā cilnē" }), "."));
     } else {
@@ -1432,18 +1393,18 @@ function renderMs(st) {
       st.program ? el("p", { class: "note", text: `Atpazīts: ${st.program}${st.group ? `, ${st.group}. grupa` : ""}. Ja tas nav pareizi, nomaini iestatījumos.` }) : null);
     if (googleDone) {
       kids.push(el("p", { text: "Google jau pieslēgts: pēc sinhronizācijas termiņi būs tavā Google kalendārā un faili Drive mapē." }),
-        el("div", { class: "ms-foot" }, el("button", { class: "btn ms-go", type: "button", onclick: () => $("#msdlg").close() }, "Gatavs")));
+        el("div", { class: "ms-foot" }, el("button", { class: "btn primary ms-go", type: "button", onclick: () => $("#msdlg").close() }, "Gatavs")));
     } else {
-      kids.push(el("h3", { text: "Pēdējais solis: Google", style: "margin:14px 0 6px" }),
+      kids.push(el("h3", { text: "Pēdējais solis: Google" }),
         el("p", { text: "Pieslēdz savu Google kontu, un pēc katras sinhronizācijas termiņi paši parādīsies tavā Google kalendārā, bet Drive būs mape “RTU estudijas” ar kursiem." }),
         el("p", { class: "note", text: "Lapa var mainīt tikai savu kalendāru “RTU estudijas” un pašas izveidotos Drive failus. Citus tavus kalendārus un failus tā neredz." }),
-        el("button", { class: "btn ms-go", type: "button", onclick: () => postForm("/settings/google/connect") }, "Pieslēgt Google"),
+        el("button", { class: "btn primary ms-go", type: "button", onclick: () => postForm("/settings/google/connect") }, "Pieslēgt Google"),
         el("div", { class: "ms-foot" }, el("button", { class: "linkish", type: "button", onclick: () => $("#msdlg").close() }, "Izlaist (var izdarīt vēlāk iestatījumos)")));
     }
     loadStatus(); loadConfig().catch(() => { });
   } else if (step === "error" || step === "cancelled" || step === "none") {
     kids.push(el("p", { class: step === "error" ? "ms-err" : "note", text: st.message || "Pieteikšanās nav aktīva." }),
-      el("div", { class: "ms-foot" }, el("button", { class: "btn", type: "button", onclick: () => { msKey = ""; renderMs({ step: "start" }); } }, "Mēģināt vēlreiz")));
+      el("div", { class: "ms-foot" }, el("button", { class: "btn primary", type: "button", onclick: () => { msKey = ""; renderMs({ step: "start" }); } }, "Mēģināt vēlreiz")));
   } else if (step === "unknown") {
     kids.push(el("p", { text: st.message || "Microsoft prasa kaut ko, ko lapa neatpazīst." }),
       st.text && !msShot ? el("pre", { class: "fulltext ms-text", text: st.text }) : null,
@@ -1456,16 +1417,16 @@ function renderMs(st) {
     const img = el("img", { id: "ms-shot", class: "ms-shot", alt: "Microsoft pieteikšanās ekrāns", src: st.shot || "",
       onclick: e => { const r = e.target.getBoundingClientRect();
         msInput({ a: "click", x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }); } });
-    const t = el("input", { type: "text", placeholder: "Teksts, ko ierakstīt", autocomplete: "off", style: "flex:1;min-width:0" });
+    const t = el("input", { type: "text", placeholder: "Teksts, ko ierakstīt", autocomplete: "off" });
     kids.push(el("p", { class: "hint", text: "Uzspied uz ekrāna vietas, lai to izvēlētos, un raksti zemāk." }), img,
       el("div", { class: "copyrow" }, t, el("button", { class: "btn small", type: "button", onclick: () => { if (t.value) { msInput({ a: "type", v: t.value }); t.value = ""; } } }, "Rakstīt")),
-      el("div", { class: "row", style: "margin-top:6px" }, ["Enter", "Tab", "Backspace"].map(k =>
+      el("div", { class: "row" }, ["Enter", "Tab", "Backspace"].map(k =>
         el("button", { class: "btn ghost small", type: "button", onclick: () => msInput({ a: "key", v: k }) }, k)),
         el("button", { class: "btn ghost small", type: "button", onclick: () => msInput({ a: "back" }) }, "Atpakaļ")));
   }
   if (live) kids.push(el("div", { class: "ms-foot" },
     ["number", "approve", "otp"].includes(step) ? el("button", { class: "linkish", type: "button", onclick: () => msInput({ a: "other" }) }, "Cits apstiprināšanas veids") : null,
-    el("span", { style: "flex:1" }),
+    el("span", { class: "grow" }),
     el("button", { class: "btn ghost small", type: "button", onclick: () => { msInput({ a: "cancel" }); $("#msdlg").close(); } }, "Atcelt")));
   $("#ms-body").replaceChildren(...kids.flat().filter(Boolean));
 }
@@ -1491,8 +1452,8 @@ const startSync = () => runJob("sync");
 const startLogin = () => openMsLogin();
 function renderLastJob() {
   const j = STATUS.last_job, box = $("#lastjob"); box.replaceChildren();
-  if (j) box.append(el("div", { class: "panel" }, el("h4", { text: `${j.name}, ${fmtDate(j.finished)}` }),
-    el("pre", { style: "white-space:pre-wrap;margin:0;font:14px/1.5 var(--font)", text: j.message }),
+  if (j) box.append(el("div", { class: "panel lastjob" }, el("h4", { text: `${j.name}, ${fmtDate(j.finished)}` }),
+    el("pre", { text: j.message }),
     el("span", { class: "pill " + (j.ok ? "ok" : "bad"), text: j.ok ? "izdevās" : "neizdevās" })));
 }
 async function loadLog() { try { $("#log").textContent = (await api("/api/log")).text || "Žurnāls ir tukšs."; } catch (e) { } }

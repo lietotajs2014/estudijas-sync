@@ -4,7 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from .config import Config, State
 from .model import Course, Deadline
@@ -89,13 +89,6 @@ def get_service(cfg: Config, interactive: bool = False):
             raise GCalNotAuthorized("Google Calendar nav autorizēts — pieslēdz to iestatījumos no jauna.")
         tok.write_text(creds.to_json(), encoding="utf-8")
     return build("calendar", "v3", credentials=creds, cache_discovery=False)
-
-
-def account_email(svc) -> str:
-    try:
-        return svc.calendarList().get(calendarId="primary").execute().get("id", "")
-    except Exception:
-        return ""
 
 
 def deadlines_from_view(view: dict, include_text: bool) -> tuple[list[Deadline], dict[int, Course]]:
@@ -229,20 +222,3 @@ def sync(cfg: Config, state: State, deadlines: list[Deadline], courses: dict[int
     synced.update(current)
     return changed
 
-
-def add_notice(cfg: Config, state: State, text: str, now: datetime) -> None:
-    """Ievieto kalendārā brīdinājumu (piem., 'jāpiesakās no jauna'), lai to redz telefonā."""
-    svc = get_service(cfg)
-    cid = ensure_calendar(svc, cfg, state)
-    eid = "rtunotice" + now.strftime("%Y%m%d")
-    s = now + timedelta(minutes=5)
-    body = {"summary": f"⚠ estudijas-sync: {text}", "description": "Piesakies no jauna estudijas.lodelo.de",
-            "start": {"dateTime": s.isoformat(), "timeZone": cfg.timezone},
-            "end": {"dateTime": (s + timedelta(minutes=15)).isoformat(), "timeZone": cfg.timezone},
-            "reminders": {"useDefault": False, "overrides": [{"method": "popup", "minutes": 0}]}}
-    from googleapiclient.errors import HttpError
-    try:
-        svc.events().insert(calendarId=cid, body={**body, "id": eid}).execute()
-    except HttpError as e:
-        if e.resp.status != 409:
-            raise

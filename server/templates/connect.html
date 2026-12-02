@@ -2,12 +2,12 @@
 {% block title %}Pieslēgt e-studijas{% endblock %}
 {% block content %}
 <h1>Pieslēdz e-studijas</h1>
-<div class="card"><p><a href="/">Atgriezies panelī</a> un spied <em>Pieteikties ar RTU kontu</em>. Tur var pieteikties tieši lapā, arī no telefona.</p></div>
+<div class="card"><p><a href="/">Atgriezies panelī</a> un spied “Pieteikties ar RTU kontu”. Tur var pieteikties tieši lapā, arī no telefona.</p></div>
 
 <details class="card">
-  <summary><strong>Ir Moodle mobilās lietotnes atslēga?</strong></summary>
-  <p class="muted small">Ja e-studijās <a href="{{ site }}/user/managetoken.php" target="_blank" rel="noopener">Preferences → Security keys</a>
-    ir rinda <em>Moodle mobile web service</em>, var ielīmēt tās atslēgu šeit (RTU šo pakalpojumu parasti nepiedāvā).</p>
+  <summary>Ir Moodle mobilās lietotnes atslēga?</summary>
+  <p class="small">Ja e-studijās <a href="{{ site }}/user/managetoken.php" target="_blank" rel="noopener">Preferences → Security keys</a>
+    ir rinda “Moodle mobile web service”, var ielīmēt tās atslēgu šeit (RTU šo pakalpojumu parasti nepiedāvā).</p>
   <form method="post" action="/connect">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <label>Atslēga vai moodlemobile:// saite
