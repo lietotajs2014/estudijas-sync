@@ -403,6 +403,9 @@ def test_claude_connector(client, monkeypatch):
         u = db.query(User).filter_by(google_sub="g-claude").one()
         uid = u.id
         assert build_config(u).auto_download is True
+        u.prefs = {"rtu_email": "x@edu.rtu.lv"}      # prefs pārrakstīšana (citas ierīces saglabāšana) kodu nemaina
+        db.commit()
+    assert client.get("/api/status", headers=h).json()["claude_url"] == url
 
     base = user_dir(uid)
     (base / "Fizika" / "Lekcijas").mkdir(parents=True)
@@ -471,3 +474,21 @@ def test_drive_only_selected(tmp_path, monkeypatch):
     user = type("U", (), {"drive_categories": ["Mājas darbi"]})()   # vairs neietekmē
     gdrive.mirror(user, cfg)
     assert sorted(files.created) == ["L2.pdf", "UZDEVUMI.md"]
+
+
+def test_claude_secret_same_on_two_devices(client, monkeypatch):
+    """Divas ierīces ar novecojušu stāvokli vienlaikus: abas saņem vienu kodu; vecais prefs kods tiek pārnests."""
+    from server.claude_mcp import _user_for, get_secret
+
+    _login(client, monkeypatch, sub="g-two")
+    with SessionLocal() as a, SessionLocal() as b:
+        ua = a.query(User).filter_by(google_sub="g-two").one()
+        ub = b.query(User).filter_by(google_sub="g-two").one()
+        assert ua.mcp_secret is None and ub.mcp_secret is None
+        assert get_secret(ua, a) == get_secret(ub, b) != ""
+    with SessionLocal() as db:
+        u = db.query(User).filter_by(google_sub="g-two").one()
+        u.mcp_secret, u.prefs = None, {"mcp_secret": "vecais-" + "k" * 30}
+        db.commit()
+        assert _user_for("vecais-" + "k" * 30, db).id == u.id
+        assert get_secret(u, db) == "vecais-" + "k" * 30

@@ -54,6 +54,8 @@ class User(Base):
     download_requested: Mapped[list | None] = mapped_column(JSON, nullable=True)
     # pārējie panelī maināmie iestatījumi (other_groups, only_categories, download_max_mb, ...)
     prefs: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    # Claude savienotāja slepenais kods — sava kolonna, lai prefs pārrakstīšana to nevarētu nomainīt
+    mcp_secret: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
     moodle: Mapped["MoodleLink | None"] = relationship(back_populates="user", uselist=False,
                                                          cascade="all, delete-orphan")
@@ -128,6 +130,7 @@ _NEW_COLUMNS = {
     "users": {
         "download_requested": "JSON",
         "prefs": "JSON",
+        "mcp_secret": "VARCHAR(64)",
     },
     "moodle_links": {
         "mode": "VARCHAR(10) DEFAULT 'api' NOT NULL",

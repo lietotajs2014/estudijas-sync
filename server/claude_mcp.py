@@ -1,6 +1,6 @@
 """Claude savienotājs (MCP, "remote connector"): Claude var izlasīt termiņus, sarakstu un failus no servera.
 
-Adrese: <base_url>/mcp/<slepenais kods>. Kods glabājas user.prefs["mcp_secret"] un ir redzams tikai
+Adrese: <base_url>/mcp/<slepenais kods>. Kods glabājas user.mcp_secret un ir redzams tikai
 iestatījumos; kas to zina, redz lietotāja failus (tāpat kā kalendāra saite — termiņus).
 claude.ai → Settings → Connectors → Add custom connector → ielīmē adresi.
 
@@ -19,7 +19,7 @@ from xml.etree import ElementTree
 
 from fastapi import APIRouter, Body, Depends
 from fastapi.responses import JSONResponse, Response
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from .db import User, get_db
@@ -83,18 +83,19 @@ TOOLS = [
 # ---------------------------------------------------------------- slepenais kods
 
 def get_secret(user: User, db: Session | None = None, create: bool = True) -> str:
-    p = dict(user.prefs or {})
-    s = p.get("mcp_secret")
-    if not s and create:
-        s = p["mcp_secret"] = secrets.token_urlsafe(32)
-        user.prefs = p
-        if db is not None:
-            db.commit()
-    return s or ""
+    """Viens kods kontam: ja vēl nav, ieraksta atomiski (UPDATE ... WHERE mcp_secret IS NULL), tāpēc divas
+    ierīces vienlaikus saņem to pašu kodu. Vecais kods no prefs tiek pārnests, lai esošās saites strādā."""
+    if user.mcp_secret or not create or db is None:
+        return user.mcp_secret or ""
+    cand = (user.prefs or {}).get("mcp_secret") or secrets.token_urlsafe(32)
+    db.execute(update(User).where(User.id == user.id, User.mcp_secret.is_(None)).values(mcp_secret=cand))
+    db.commit()
+    db.refresh(user)
+    return user.mcp_secret or ""
 
 
 def reset_secret(user: User) -> None:
-    user.prefs = {**(user.prefs or {}), "mcp_secret": secrets.token_urlsafe(32)}
+    user.mcp_secret = secrets.token_urlsafe(32)
 
 
 def connector_url(user: User, db: Session | None = None) -> str:
@@ -104,11 +105,11 @@ def connector_url(user: User, db: Session | None = None) -> str:
 def _user_for(secret: str, db: Session) -> User | None:
     if len(secret) < 20:
         return None
-    for u in db.scalars(select(User)):
-        s = (u.prefs or {}).get("mcp_secret")
-        if s and secrets.compare_digest(s, secret):
-            return u if u.allowed else None
-    return None
+    user = db.scalar(select(User).where(User.mcp_secret == secret))
+    if user is None:   # vecā vieta (prefs), kamēr kods vēl nav pārnests kolonnā
+        user = next((u for u in db.scalars(select(User).where(User.mcp_secret.is_(None)))
+                     if secrets.compare_digest((u.prefs or {}).get("mcp_secret") or "", secret)), None)
+    return user if user and user.allowed else None
 
 
 # ---------------------------------------------------------------- faili
