@@ -145,9 +145,9 @@ class WebSource:
         self.tz = ZoneInfo(cfg.timezone)
         self.now_naive = datetime.now(self.tz).replace(tzinfo=None)
         self.grades: tuple[dict[str, str], dict[str, str]] = ({}, {})
-        self.quiz_status: dict[str, str] = {}
-        self.grade_by_cmid: dict[str, str] = {}             # visu kursu vērtējumi (kalendāra ierakstiem)
-        self.grade_by_name: dict[tuple[int, str], str] = {}   # cmid -> statuss no testa lapas (kalendāra ierakstiem)
+        self.quiz_status: dict[str, str] = {}               # cmid -> statuss no testa lapas (kalendāra ierakstiem)
+        self.grade_by_cmid: dict[str, str] = {}             # visu kursu vērtējumi pēc cmid (kalendāra ierakstiem)
+        self.grade_by_name: dict[tuple[int, str], str] = {}   # (kurss, nosaukums) -> vērtējums paslēptiem testiem
 
     # ---------------------------------------------------------------
     def __enter__(self):
