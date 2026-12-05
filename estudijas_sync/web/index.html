@@ -1218,12 +1218,19 @@ async function copyText(text) {
   try { await navigator.clipboard.writeText(text); toast("Nokopēts"); }
   catch (e) { toast("Nokopē saiti pats (iezīmē un Ctrl+C)", true); }
 }
+/* "pirms 9 minūtēm", "pirms 1 stundas" (1 h 30 min arī), "pirms 2 dienām" — bez sekundēm */
+function agoText(since) {
+  const min = Math.max(0, Math.floor((Date.now() - new Date(since)) / 60000));
+  const [n, one, many] = min < 60 ? [min, "minūtes", "minūtēm"] : min < 1440 ? [Math.floor(min / 60), "stundas", "stundām"]
+    : [Math.floor(min / 1440), "dienas", "dienām"];
+  if (min < 1) return "tikko";
+  return `pirms ${n} ${n % 10 === 1 && n % 100 !== 11 ? one : many}`;
+}
 function acctTable(user, ok, okText, since) {
-  const days = since ? Math.max(0, Math.round((Date.now() - new Date(since)) / 86400000)) : null;
   return el("table", {}, el("tbody", {},
     el("tr", {}, el("td", { text: "Lietotājs" }), el("td", { text: user || "—" })),
     el("tr", {}, el("td", { text: "Statuss" }), el("td", {}, el("span", { class: ok ? "pill ok" : "pill warn", text: okText }))),
-    el("tr", {}, el("td", { text: "Pieteicies" }), el("td", { text: since ? `${fmtDate(since)} (pirms ${days} d.)` : "—" }))));
+    el("tr", {}, el("td", { text: "Pieteicies" }), el("td", { text: since ? `${fmtDate(since)} (${agoText(since)})` : "—" }))));
 }
 function renderAccount() {
   const a = STATUS.auth || {}, box = $("#account"); if (!box) return;
