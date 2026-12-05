@@ -401,6 +401,7 @@ def test_gcal_ensure_calendar_reuses_existing(tmp_path):
         def insert(self, body):
             self.inserted += 1
             return Req(lambda: {"id": "new"})
+        def delete(self, calendarId): return Req(lambda: None)
 
     class Cfg:
         google_calendar_name, timezone = "RTU estudijas", "Europe/Riga"
@@ -413,3 +414,82 @@ def test_gcal_ensure_calendar_reuses_existing(tmp_path):
     assert svc.inserted == 0 and st.data["gcal_calendar_id"] == "old"
     svc = Svc(404)  # kalendārs izdzēsts — veido jaunu
     assert gcal.ensure_calendar(svc, Cfg, st) == "new" and svc.inserted == 1
+
+
+def test_gcal_one_calendar_and_only_changed_events(tmp_path):
+    """Viens kalendārs (dublikāti dzēsti); nemainīti notikumi netiek aiztikti; mainīts laiks — vecais dzēsts."""
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+    from googleapiclient.errors import HttpError
+    from estudijas_sync import gcal
+    from estudijas_sync.config import State
+    from estudijas_sync.model import Deadline
+
+    class Resp(dict):
+        def __init__(self, status):
+            super().__init__(); self.status = status; self.reason = ""
+
+    class Req:
+        def __init__(self, fn): self.fn = fn
+        def execute(self): return self.fn()
+
+    class Svc:
+        def __init__(self):
+            self.cals = {"a": "RTU estudijas", "b": "RTU estudijas", "c": "Cits"}
+            self.events_by_cal: dict = {}
+            self.calls: list = []
+        def calendars(self): return self
+        def calendarList(self): return self
+        def events(self): return Ev(self)
+        def get(self, calendarId):
+            def f():
+                if calendarId not in self.cals:
+                    raise HttpError(Resp(404), b"x")
+                return {"id": calendarId}
+            return Req(f)
+        def list(self, pageToken=None):
+            return Req(lambda: {"items": [{"id": k, "summary": v} for k, v in self.cals.items()]})
+        def insert(self, body):
+            def f():
+                self.cals["n%d" % len(self.cals)] = body["summary"]; return {"id": "n%d" % (len(self.cals) - 1)}
+            return Req(f)
+        def delete(self, calendarId):
+            return Req(lambda: self.cals.pop(calendarId))
+
+    class Ev:
+        def __init__(self, svc): self.svc = svc
+        def _ev(self, cid): return self.svc.events_by_cal.setdefault(cid, {})
+        def list(self, calendarId, pageToken=None, **kw):
+            return Req(lambda: {"items": [dict(v) for v in self._ev(calendarId).values()]})
+        def insert(self, calendarId, body):
+            def f():
+                self.svc.calls.append(("insert", body["id"])); self._ev(calendarId)[body["id"]] = body
+            return Req(f)
+        def update(self, calendarId, eventId, body):
+            def f():
+                self.svc.calls.append(("update", eventId)); self._ev(calendarId)[eventId] = {**body, "id": eventId}
+            return Req(f)
+        def delete(self, calendarId, eventId):
+            def f():
+                self.svc.calls.append(("delete", eventId)); self._ev(calendarId).pop(eventId)
+            return Req(f)
+
+    class Cfg:
+        google_calendar_name, timezone, reminders_minutes = "RTU estudijas", "Europe/Riga", [60]
+
+    tz = ZoneInfo("Europe/Riga")
+    now = datetime.now(tz).replace(microsecond=0)
+    a = Deadline(uid="a", course_id=1, kind="MD", title="MD1", due=now + timedelta(days=3))
+    b = Deadline(uid="b", course_id=1, kind="MD", title="MD2", due=now + timedelta(days=5))
+    svc = Svc()
+    st = State(tmp_path / "state.json")
+    assert gcal.sync(Cfg, st, [a, b], {}, now, svc=svc) == 2
+    assert set(svc.cals) == {"a", "c"}  # dublikāts "b" izdzēsts, svešs kalendārs neaiztikts
+    # state.json pazaudēts (piem., pārrakstīts) — joprojām tas pats kalendārs un nekas netiek mainīts
+    st = State(tmp_path / "nav.json"); svc.calls.clear()
+    assert gcal.sync(Cfg, st, [a, b], {}, now, svc=svc) == 0 and svc.calls == [] and set(svc.cals) == {"a", "c"}
+    # MD2 laiks mainās (jauns uid, kā teksta termiņiem) — vecais dzēsts, jaunais ielikts, MD1 neaiztikts
+    b2 = Deadline(uid="b2", course_id=1, kind="MD", title="MD2", due=now + timedelta(days=6))
+    assert gcal.sync(Cfg, st, [a, b2], {}, now, svc=svc) == 2
+    assert sorted(c[0] for c in svc.calls) == ["delete", "insert"]
+    assert len(svc.events_by_cal["a"]) == 2
