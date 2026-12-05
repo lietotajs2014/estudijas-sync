@@ -60,9 +60,13 @@ def calendar_sync(user, cfg, view: dict) -> int:
     state = State(cfg.data_dir / "state.json")
     # Kalendāra ID glabājas arī DB: state.json var pārrakstīt cits process (lejupielāde, Claude), un tad
     # katrā sinhronizācijā tapa jauns "RTU estudijas" kalendārs.
-    saved = (user.prefs or {}).get("gcal_calendar_id")
-    if saved:
-        state.data["gcal_calendar_id"] = saved
+    p0 = user.prefs or {}
+    saved = (p0.get("gcal_calendar_id"), list(p0.get("gcal_calendar_ids") or []))
+    # DB un state.json zināmie kalendāri kopā — ja viens avots pazaudēts, otrs vēl atceras
+    state.data["gcal_calendar_ids"] = list(dict.fromkeys(
+        x for x in [saved[0], *saved[1], state.data.get("gcal_calendar_id"), *state.data.get("gcal_calendar_ids", [])] if x))
+    if saved[0]:
+        state.data["gcal_calendar_id"] = saved[0]
     from .runner import apply_manual_done
     view = apply_manual_done(json.loads(json.dumps(view)), (user.prefs or {}).get("manual_done"))
     dls, courses = gcal.deadlines_from_view(view, cfg.include_text_dates)
@@ -71,9 +75,9 @@ def calendar_sync(user, cfg, view: dict) -> int:
     finally:
         # vienmēr saglabā kalendāra ID (arī ja kāds notikums neizdevās), citādi nākamreiz top jauns kalendārs
         state.save()
-        cid = state.data.get("gcal_calendar_id")
-        if cid and cid != saved:
-            user.prefs = {**(user.prefs or {}), "gcal_calendar_id": cid}
+        now_ids = (state.data.get("gcal_calendar_id"), list(state.data.get("gcal_calendar_ids") or []))
+        if now_ids[0] and now_ids != saved:
+            user.prefs = {**(user.prefs or {}), "gcal_calendar_id": now_ids[0], "gcal_calendar_ids": now_ids[1]}
 
 
 def _q(s: str) -> str:

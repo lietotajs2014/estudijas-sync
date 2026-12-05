@@ -110,42 +110,47 @@ def deadlines_from_view(view: dict, include_text: bool) -> tuple[list[Deadline],
 
 
 def ensure_calendar(svc, cfg: Config, state: State) -> str:
-    """Viens kalendārs "RTU estudijas": izmanto saglabāto, citādi atrod pēc nosaukuma; liekos dublikātus dzēš."""
+    """Tieši viens kalendārs "RTU estudijas". Ar scope calendar.app.created kalendāru sarakstu nolasīt nevar,
+    tāpēc atceras visus pašu izveidotos ID (state gcal_calendar_ids, serverī arī DB), patur pirmo esošo,
+    pārējos dzēš. Jaunu veido tikai tad, ja neviens no zināmajiem vairs neeksistē."""
     from googleapiclient.errors import HttpError
 
-    keep = state.data.get("gcal_calendar_id")
-    if keep:
+    known = list(dict.fromkeys(x for x in [state.data.get("gcal_calendar_id"), *state.data.get("gcal_calendar_ids", [])] if x))
+    alive: list[str] = []
+    for cid in known:
         try:
-            _execute(svc.calendars().get(calendarId=keep))
+            _execute(svc.calendars().get(calendarId=cid))
+            alive.append(cid)
         except HttpError as e:
             # tikai ja kalendārs tiešām izdzēsts; citas kļūdas (limits, 5xx, tīkls) — nevis jauns kalendārs
             if e.resp.status not in (404, 410):
                 raise
-            keep = None
-    same: list[str] = []
     page = None
-    while True:
+    while True:  # darbojas tikai ar plašāku scope (darbvirsmas versija); serverī 403 — tad paļaujas uz zināmajiem
         try:
             lst = svc.calendarList().list(pageToken=page).execute()
-        except Exception:  # noqa: BLE001  (ja saraksts nav atļauts, paļaujas uz saglabāto ID)
+        except Exception:  # noqa: BLE001
             break
-        same += [it["id"] for it in lst.get("items", [])
-                 if it.get("summary") == cfg.google_calendar_name and not it.get("deleted")]
+        alive += [it["id"] for it in lst.get("items", []) if it.get("summary") == cfg.google_calendar_name
+                  and not it.get("deleted") and it["id"] not in alive]
         page = lst.get("nextPageToken")
         if not page:
             break
-    if not keep and same:
-        keep = same[0]
-    if not keep:
+    if alive:
+        keep = alive[0]
+    else:
         keep = svc.calendars().insert(body={"summary": cfg.google_calendar_name, "timeZone": cfg.timezone}).execute()["id"]
+        log.info("Izveidots kalendārs %s", keep)
+    left = [keep]
+    for cid in alive[1:]:
+        try:
+            svc.calendars().delete(calendarId=cid).execute()
+            log.info("Izdzēsts kalendāra dublikāts %s", cid)
+        except Exception as e:  # noqa: BLE001
+            log.warning("Neizdevās dzēst kalendāra dublikātu %s: %s", cid, e)
+            left.append(cid)  # mēģinās nākamreiz
     state.data["gcal_calendar_id"] = keep
-    for cid in same:  # agrāk sinhronizācija varēja izveidot vairākus "RTU estudijas" — atstāj tikai vienu
-        if cid != keep:
-            try:
-                svc.calendars().delete(calendarId=cid).execute()
-                log.info("Izdzēsts kalendāra dublikāts %s", cid)
-            except Exception as e:  # noqa: BLE001
-                log.warning("Neizdevās dzēst kalendāra dublikātu %s: %s", cid, e)
+    state.data["gcal_calendar_ids"] = left
     return keep
 
 

@@ -561,3 +561,48 @@ def test_quiz_done_from_gradebook_and_fallbacks():
                             "html.parser")) == "izpildīts (1 mēģ.)"
     assert qs(BeautifulSoup('<div id="region-main">Jūsu galīgā atzīme šim testam ir 8,00/10,00.</div>',
                             "html.parser")) == "izpildīts"
+
+
+def test_gcal_one_calendar_without_calendar_list(tmp_path):
+    """Serverī (scope calendar.app.created) kalendāru saraksts nav pieejams — dublikātus atrod pēc zināmajiem ID."""
+    from googleapiclient.errors import HttpError
+    from estudijas_sync import gcal
+    from estudijas_sync.config import State
+
+    class Resp(dict):
+        def __init__(self, status):
+            super().__init__(); self.status = status; self.reason = ""
+
+    class Req:
+        def __init__(self, fn): self.fn = fn
+        def execute(self): return self.fn()
+
+    class Svc:
+        def __init__(self): self.cals, self.inserted = {"a", "b"}, 0
+        def calendars(self): return self
+        def calendarList(self): return self
+        def get(self, calendarId):
+            def f():
+                if calendarId not in self.cals:
+                    raise HttpError(Resp(404), b"x")
+                return {"id": calendarId}
+            return Req(f)
+        def list(self, pageToken=None):
+            def f(): raise HttpError(Resp(403), b"insufficientPermissions")
+            return Req(f)
+        def insert(self, body):
+            def f():
+                self.inserted += 1; self.cals.add("n"); return {"id": "n"}
+            return Req(f)
+        def delete(self, calendarId): return Req(lambda: self.cals.discard(calendarId))
+
+    class Cfg:
+        google_calendar_name, timezone = "RTU estudijas", "Europe/Riga"
+
+    svc, st = Svc(), State(tmp_path / "s.json")
+    st.data["gcal_calendar_ids"] = ["gone", "a", "b"]          # saglabātais ID pazaudēts, bet zināmie paliek
+    assert gcal.ensure_calendar(svc, Cfg, st) == "a" and svc.cals == {"a"} and svc.inserted == 0
+    assert st.data["gcal_calendar_ids"] == ["a"]
+    assert gcal.ensure_calendar(svc, Cfg, st) == "a" and svc.inserted == 0   # atkārtoti — tas pats
+    svc.cals.clear()                                            # lietotājs izdzēsa — tieši viens jauns
+    assert gcal.ensure_calendar(svc, Cfg, st) == "n" and svc.inserted == 1 and st.data["gcal_calendar_ids"] == ["n"]
