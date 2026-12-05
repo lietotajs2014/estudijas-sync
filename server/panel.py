@@ -301,6 +301,29 @@ def api_sync(user: User = Depends(api_user), db: Session = Depends(get_db)):
     return {"ok": True, "message": "Rindā"}
 
 
+@router.post("/api/gcal/resync")
+def api_gcal_resync(user: User = Depends(api_user), db: Session = Depends(get_db)):
+    """Pārsinhronizē tikai Google kalendāru no jau ielādētajiem termiņiem (e-studijas nepārlasa)."""
+    from estudijas_sync.gcal import friendly_error
+    from .gdrive import calendar_sync
+
+    if not (prefs(user).get("gcal_enabled") and has_scope(user, CALENDAR_SCOPE)):
+        return JSONResponse({"ok": False, "error": "Google Calendar nav ieslēgts."}, 400)
+    if status_dict(user)["job"]:
+        return JSONResponse({"ok": False, "error": "Notiek sinhronizācija — pamēģini pēc brīža."}, 409)
+    view = load_view(user.id)
+    if not view:
+        return JSONResponse({"ok": False, "error": "Vēl nav termiņu — vispirms sinhronizē e-studijas."}, 400)
+    try:
+        changes = calendar_sync(user, build_config(user), view)
+    except Exception as e:  # noqa: BLE001
+        log.exception("Google Calendar resync (user %s)", user.id)
+        db.commit()
+        return JSONResponse({"ok": False, "error": f"Google Calendar: {friendly_error(e)}"}, 502)
+    db.commit()
+    return {"ok": True, "changes": changes}
+
+
 @router.post("/api/download")
 def api_download(body: dict = Body(...), user: User = Depends(api_user), db: Session = Depends(get_db)):
     keys = [str(k) for k in body.get("keys", [])][:500]

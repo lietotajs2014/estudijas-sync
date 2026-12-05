@@ -1269,6 +1269,16 @@ function renderAccount() {
   box.replaceChildren(...kids);
 }
 const GCAL_HOME = "https://calendar.google.com/calendar/r";
+async function resyncCalendar(btn) {
+  const label = btn.textContent;
+  btn.disabled = true; btn.textContent = "Sinhronizē…";
+  try {
+    const r = await post("/api/gcal/resync");
+    const n = r.changes || 0;
+    toast(n ? `Kalendārs atjaunināts: ${n} ${n % 10 === 1 && n % 100 !== 11 ? "izmaiņa" : "izmaiņas"}` : "Kalendārā nav izmaiņu");
+  } catch (e) { toast(e.message, true); }
+  finally { btn.disabled = false; btn.textContent = label; }
+}
 function googleBtn(label = "Pieslēgt Google") {
   return el("button", { class: "btn small", type: "button", onclick: () => postForm("/settings/google/connect") }, label);
 }
@@ -1316,6 +1326,8 @@ function renderWebPanels() {
         onchange: () => saveConfig().then(loadStatus) }), el("span", { text: "Likt termiņus Google Calendar" })),
       el("div", { class: "cal-links" },
         g.connected ? el("span", { class: "pill ok", text: "Google Calendar pieslēgts" }) : googleBtn("Pieslēgt Google Calendar"),
+        g.enabled ? el("button", { class: "btn small", type: "button", title: "Ieliek kalendārā esošos termiņus un to izmaiņas (e-studijas nepārlasa)",
+          onclick: e => resyncCalendar(e.currentTarget) }, "Pārsinhronizēt kalendāru") : null,
         el("a", { class: "btn small", href: GCAL_HOME, target: "_blank", rel: "noopener" }, "Atvērt kalendāru"),
         el("a", { class: "btn ghost small", href: STATUS.ics_download || STATUS.ics_url, download: "termini.ics" }, "Lejupielādēt .ics")),
       el("details", { class: "ics-more", open: wasOpen }, el("summary", { text: "Cits kalendārs (Outlook, Apple): abonēšanas saite" }),

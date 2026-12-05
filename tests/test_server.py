@@ -308,6 +308,17 @@ def test_google_connect_and_calendar_sync(client, monkeypatch):
         monkeypatch.setattr("estudijas_sync.sync.run_sync", lambda cfg, **kw: {"courses": 1, "warning_list": []})
         res = runner.sync_user(db, u)
         assert res["gcal_changes"] == 3 and ("drive",) in calls and calls[-1][0] == "cal"
+    # poga "Pārsinhronizēt kalendāru": tikai kalendārs no esošajiem termiņiem, e-studijas nepārlasa
+    monkeypatch.setattr("server.panel.load_view", lambda uid: {"deadlines": []})
+    with SessionLocal() as db:
+        u = db.get(User, uid); u.sync_requested = True; db.commit()
+    assert client.post("/api/gcal/resync", headers=h).status_code == 409  # kamēr notiek sinhronizācija
+    with SessionLocal() as db:
+        u = db.get(User, uid); u.sync_requested = False; db.commit()
+    monkeypatch.setattr(gdrive, "calendar_sync", lambda user, cfg, view: 0)
+    assert client.post("/api/gcal/resync", headers=h).json() == {"ok": True, "changes": 0}
+    monkeypatch.setattr(gdrive, "calendar_sync", lambda user, cfg, view: 2)
+    assert client.post("/api/gcal/resync", headers=h).json()["changes"] == 2
     # atgādinājumi: cik grib, līdz 28 d.
     cfg = client.post("/api/config", headers=h, json={"reminders_minutes": [10, 1440, 2 * 1440 + 90, 99999, 10],
                                                        "gcal_enabled": False}).json()["values"]
