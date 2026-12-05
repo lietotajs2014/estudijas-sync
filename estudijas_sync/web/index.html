@@ -1218,13 +1218,11 @@ async function copyText(text) {
   try { await navigator.clipboard.writeText(text); toast("Nokopēts"); }
   catch (e) { toast("Nokopē saiti pats (iezīmē un Ctrl+C)", true); }
 }
-/* "pirms 9 minūtēm", "pirms 1 stundas" (1 h 30 min arī), "pirms 2 dienām" — bez sekundēm */
+/* "pirms 9 min", "pirms 1 h" (arī 1 h 30 min), "pirms 2 d" — bez sekundēm */
 function agoText(since) {
   const min = Math.max(0, Math.floor((Date.now() - new Date(since)) / 60000));
-  const [n, one, many] = min < 60 ? [min, "minūtes", "minūtēm"] : min < 1440 ? [Math.floor(min / 60), "stundas", "stundām"]
-    : [Math.floor(min / 1440), "dienas", "dienām"];
   if (min < 1) return "tikko";
-  return `pirms ${n} ${n % 10 === 1 && n % 100 !== 11 ? one : many}`;
+  return "pirms " + (min < 60 ? `${min} min` : min < 1440 ? `${Math.floor(min / 60)} h` : `${Math.floor(min / 1440)} d`);
 }
 function acctTable(user, ok, okText, since) {
   return el("table", {}, el("tbody", {},
