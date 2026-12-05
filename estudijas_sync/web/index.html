@@ -333,6 +333,7 @@ details.ics-more summary { cursor: pointer; color: var(--text-2); font-size: 14p
     <section data-panel="termini">
       <div class="filters">
         <select class="search" id="dl-course" aria-label="Kurss"><option value="">Visi kursi</option></select>
+        <button class="btn ghost small" id="all-past" type="button" aria-pressed="false">Visi pagājušie</button>
       </div>
       <div id="dl-list"></div>
       <div class="past-bar"><button class="btn ghost small" id="show-past" type="button" aria-pressed="false">Rādīt pagājušos</button></div>
@@ -343,7 +344,7 @@ details.ics-more summary { cursor: pointer; color: var(--text-2); font-size: 14p
     <!-- KONSULTĀCIJAS -->
     <section data-panel="konsultacijas" hidden>
       <div class="filters">
-        <input class="search" id="cq" type="search" placeholder="Meklēt kursu, pasniedzēju vai vietu" aria-label="Meklēt konsultācijās">
+        <select class="search" id="cq" aria-label="Kurss"><option value="">Visi kursi</option></select>
       </div>
       <p class="note">Pasniedzēji ir kursu kontaktpersonas no estudijām. Laiki un vietas atrasti kursu aprakstos, paziņojumos un kalendārā, tāpēc pirms iešanas pārbaudi avotu.</p>
       <div id="consult"></div>
@@ -647,7 +648,7 @@ function ago(iso) {
 
 /* ---------- stāvoklis ---------- */
 let STATUS = {}, VIEW = {}, CONFIG = null, FILES = [];
-const ui = { course: "", showText: true, showPast: false };
+const ui = { course: "", showText: true, showPast: false, allPast: false };
 
 async function loadStatus() {
   try { STATUS = await api("/api/status"); }
@@ -769,6 +770,15 @@ function dlRow(d) {
       el("div", { class: "rel" + (n <= 2 && !d.done && due > new Date() ? " soon" : ""), text: relFor(d) }),
       el("div", { class: "muted", text: fmtDate(d.due) }), status));
 }
+const MONTHS_FULL = ["Janvāris", "Februāris", "Marts", "Aprīlis", "Maijs", "Jūnijs", "Jūlijs", "Augusts", "Septembris", "Oktobris", "Novembris", "Decembris"];
+function renderPastInto(box, past, now) {
+  const months = [...new Set(past.map(d => d.due.slice(0, 7)))].sort().reverse();
+  for (const ym of months) {
+    const [y, m] = ym.split("-").map(Number);
+    const rows = past.filter(d => d.due.slice(0, 7) === ym).reverse();
+    box.append(el("div", { class: "group-title", text: `${MONTHS_FULL[m - 1]}${y !== now.getFullYear() ? " " + y : ""} (${rows.length})` }), ...rows.map(dlRow));
+  }
+}
 function renderDeadlines() {
   const list = $("#dl-list"); list.replaceChildren();
   $("#dl-past").replaceChildren(); $("#show-past").hidden = true;
@@ -801,6 +811,15 @@ function renderDeadlines() {
   ];
   const open = allItems().filter(d => !d.done && new Date(d.due) >= now && dayDiff(d.due) <= 7).length;
   $("#cnt-dl").textContent = open ? String(open) : "";
+  const ap = $("#all-past");
+  ap.textContent = ui.allPast ? "Atpakaļ uz gaidāmajiem" : `Visi pagājušie${past.length ? ` (${past.length})` : ""}`;
+  ap.setAttribute("aria-pressed", String(ui.allPast));
+  if (ui.allPast) {                                  // atsevišķs skats: visi pagājušie, jaunākie augšā
+    $("#hidden-box").replaceChildren();
+    if (!past.length) list.append(el("div", { class: "empty", text: "Pagājušu termiņu nav." }));
+    else renderPastInto(list, past, now);
+    return;
+  }
   let shown = 0;
   for (const [title, fn, alert, rev] of groups) {
     let rows = items.filter(fn);
@@ -813,15 +832,7 @@ function renderDeadlines() {
   // pagājušie: zem saraksta, jaunākie augšā, sagrupēti pa mēnešiem
   const pl = $("#dl-past");
   pb.hidden = !past.length;
-  if (ui.showPast) {
-    const MONTHS_FULL = ["Janvāris", "Februāris", "Marts", "Aprīlis", "Maijs", "Jūnijs", "Jūlijs", "Augusts", "Septembris", "Oktobris", "Novembris", "Decembris"];
-    const months = [...new Set(past.map(d => d.due.slice(0, 7)))].sort().reverse();
-    for (const ym of months) {
-      const [y, m] = ym.split("-").map(Number);
-      const rows = past.filter(d => d.due.slice(0, 7) === ym).reverse();
-      pl.append(el("div", { class: "group-title", text: `Pagājušie: ${MONTHS_FULL[m - 1]}${y !== now.getFullYear() ? " " + y : ""} (${rows.length})` }), ...rows.map(dlRow));
-    }
-  }
+  if (ui.showPast) renderPastInto(pl, past, now);
   const hb = $("#hidden-box"); hb.replaceChildren();
   const hidden = VIEW.hidden || [], otherFiles = (VIEW.report || {}).other || [];
   if (hidden.length || otherFiles.length) {
@@ -1034,20 +1045,24 @@ function consultFor(courseId) { return (VIEW.consult || []).find(c => c.course_i
 function hasConsultInfo(c) { return c && (c.teachers.length || c.other_emails.length || c.items.length || c.events.length); }
 function gotoConsult(courseId) {
   $("#dlg").open && $("#dlg").close();
+  renderConsult(courseId);
   showTab("konsultacijas");
   const card = document.getElementById(`consult-${courseId}`);
   if (card) { card.scrollIntoView({ behavior: "smooth", block: "start" }); card.classList.add("flash"); setTimeout(() => card.classList.remove("flash"), 1800); }
 }
-function renderConsult() {
+function renderConsult(pick) {
   const box = $("#consult"); box.replaceChildren();
   const list = VIEW.consult || [];
   if (!list.length) { box.append(el("div", { class: "empty", text: VIEW.generated ? "Sinhronizē vēlreiz, lai savāktu konsultāciju informāciju." : "Vispirms sinhronizē." })); return; }
-  const q = ($("#cq").value || "").toLowerCase();
+  const cs = $("#cq"), cur = typeof pick === "string" || typeof pick === "number" ? String(pick) : cs.value;
+  cs.replaceChildren(el("option", { value: "", text: "Visi kursi" }),
+    ...[...list].sort((a, b) => a.course_full.localeCompare(b.course_full)).map(c => el("option", { value: String(c.course_id), text: c.course_full })));
+  cs.value = [...cs.options].some(o => o.value === cur) ? cur : "";
+  const sel = cs.value;
   const sorted = [...list].sort((a, b) => (hasConsultInfo(b) ? 1 : 0) - (hasConsultInfo(a) ? 1 : 0) || a.course_full.localeCompare(b.course_full));
   let shown = 0;
   for (const c of sorted) {
-    const hay = [c.course_full, ...c.teachers.map(t => `${t.name} ${t.email}`), ...c.items.map(i => i.text), ...c.other_emails.map(m => `${m.name} ${m.email}`)].join(" ").toLowerCase();
-    if (q && !hay.includes(q)) continue;
+    if (sel && String(c.course_id) !== sel) continue;
     shown++;
     const people = [...c.teachers.map(t => el("div", { class: "person" }, el("b", { text: t.name }),
         t.email ? el("a", { href: `mailto:${t.email}`, text: t.email }) : el("span", { class: "muted", text: "e-pasts nav redzams" }),
@@ -1069,7 +1084,7 @@ function renderConsult() {
     if (!c.items.length && !c.events.length) card.append(el("p", { class: "note", text: "Konsultāciju laiki kursā nav atrasti. Raksti pasniedzējam vai skaties RTU konsultāciju grafikā." }));
     box.append(card);
   }
-  if (!shown) box.append(el("div", { class: "empty", text: "Nekas neatbilst meklētajam." }));
+  if (!shown) box.append(el("div", { class: "empty", text: "Šim kursam konsultāciju informācijas nav." }));
 }
 
 /* ---------- termiņa logs ---------- */
@@ -1459,8 +1474,9 @@ function showTab(name) {
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) showTab(b.dataset.tab); });
 $("#btn-sync").addEventListener("click", startSync);
 $("#dl-course").addEventListener("change", e => { ui.course = e.target.value; renderDeadlines(); });
-$("#cq").addEventListener("input", renderConsult);
+$("#cq").addEventListener("change", () => renderConsult());
 $("#show-past").addEventListener("click", () => { ui.showPast = !ui.showPast; renderDeadlines(); });
+$("#all-past").addEventListener("click", () => { ui.allPast = !ui.allPast; renderDeadlines(); });
 $("#dlg-close").addEventListener("click", () => $("#dlg").close());
 $("#dlg").addEventListener("click", e => { if (e.target.id === "dlg") $("#dlg").close(); });
 ["course", "dl", "status"].forEach(k => $(`#ff-${k}`).addEventListener("change", e => { fui[k] = e.target.value; if (k === "course") buildFileFilters(); renderFiles(); }));
