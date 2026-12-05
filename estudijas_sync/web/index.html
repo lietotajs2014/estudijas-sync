@@ -292,11 +292,9 @@ label.opt { cursor: pointer; }
 .switch input:disabled + i { opacity: .4; }
 .switch input:focus-visible + i { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Google bloks */
-.gsub { padding: 16px 0; border-top: 1px solid var(--line); }
-.gsub:first-of-type { border-top: 0; padding-top: 8px; }
+.gsub { padding: 16px 0 0; margin-top: 16px; border-top: 1px solid var(--line); }
 .gsub .opt { border: 0; padding: 0 0 12px; }
 .gsub .row { margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.gacct { border-top: 1px solid var(--line); padding-top: 12px; }
 .acct-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 /* atgādinājumi */
 .rem-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; min-height: 36px; }
@@ -1260,24 +1258,24 @@ function renderWebPanels() {
   if (box) {
     const reload = () => saveConfig().then(loadStatus);
     box.replaceChildren(el("h4", { text: "Google" }),
-      el("div", { class: "gsub" },
-        optSwitch("drive_enabled", "Google Drive", "Mape “RTU estudijas” ar kursu apakšmapēm. Tur nonāk tikai faili, ko atzīmē un spied “Likt Drive”.",
-          !!d.enabled, !d.connected, reload),
-        el("div", { class: "row" },
-          el("a", { class: "btn small", href: d.folder_url || "https://drive.google.com/drive/my-drive", target: "_blank", rel: "noopener" }, "Atvērt Drive mapi"))),
-      el("div", { class: "gsub" },
-        optSwitch("gcal_enabled", "Google Calendar", "Termiņi kalendārā “RTU estudijas” pēc katras sinhronizācijas: iesniegtie zaļi, nokavētie sarkani.",
-          !!g.enabled, !g.connected, reload),
-        el("div", { class: "row" },
-          el("a", { class: "btn small", href: GCAL_HOME, target: "_blank", rel: "noopener" }, "Atvērt kalendāru"),
-          STATUS.ics_url ? el("a", { class: "btn ghost small", href: STATUS.ics_download || STATUS.ics_url, download: "termini.ics" }, "Lejupielādēt .ics") : null)),
       el("div", { class: "gacct" },
         go.connected ? acctTable(go.email, true, "pieslēgts", go.linked)
           : el("p", { class: "note", text: "Nav pieslēgts. Pieslēdz Google, lai termiņi nonāktu kalendārā un atzīmētie faili — Drive." }),
         el("div", { class: "acct-actions" },
           go.connected ? el("button", { class: "btn danger small", type: "button",
             onclick: () => { if (confirm("Aizmirst Google piekļuvi (Drive un kalendārs)? Pēc tam vari pieslēgt no jauna.")) postForm("/settings/google/disconnect"); } }, "Aizmirst piekļuvi")
-            : googleBtn("Pieslēgt Google", true))));
+            : googleBtn("Pieslēgt Google", true))),
+      el("div", { class: "gsub" },
+        optSwitch("gcal_enabled", "Google Calendar", "Termiņi kalendārā “RTU estudijas” pēc katras sinhronizācijas: iesniegtie zaļi, nokavētie sarkani.",
+          !!g.enabled, !g.connected, reload),
+        el("div", { class: "row" },
+          el("a", { class: "btn small", href: GCAL_HOME, target: "_blank", rel: "noopener" }, "Atvērt kalendāru"),
+          STATUS.ics_url ? el("a", { class: "btn ghost small", href: STATUS.ics_download || STATUS.ics_url, download: "termini.ics" }, "Lejupielādēt .ics") : null)),
+      el("div", { class: "gsub" },
+        optSwitch("drive_enabled", "Google Drive", "Mape “RTU estudijas” ar kursu apakšmapēm. Tur nonāk tikai faili, ko atzīmē un spied “Likt Drive”.",
+          !!d.enabled, !d.connected, reload),
+        el("div", { class: "row" },
+          el("a", { class: "btn small", href: d.folder_url || "https://drive.google.com/drive/my-drive", target: "_blank", rel: "noopener" }, "Atvērt Drive mapi"))));
   }
   const cl = $("#web-claude");
   if (cl && STATUS.claude_url) {
