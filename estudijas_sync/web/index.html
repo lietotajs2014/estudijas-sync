@@ -113,8 +113,7 @@ input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; m
 .dl.overdue .date .n, .dl.overdue .rel { color: var(--bad); }
 .dl.past .date .n { color: var(--muted); }
 .dl.guess .date { border-style: dashed; }
-.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--text-2); margin: 0 0 8px; }
-.legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin-right: 6px; vertical-align: 1px; }
+.past-bar { margin: 24px 0 8px; }
 .empty { padding: 32px; border: 1px dashed var(--line-strong); border-radius: var(--r-l); text-align: center; color: var(--text-2); }
 .empty p { margin: 0; }
 .empty .btn { margin-top: 16px; }
@@ -332,19 +331,12 @@ details.ics-more summary { cursor: pointer; color: var(--text-2); font-size: 14p
   <main>
     <!-- TERMIŅI -->
     <section data-panel="termini">
-      <div class="filters" id="kind-filters"></div>
       <div class="filters">
-        <input class="search" id="q" type="search" placeholder="Meklēt kursu vai uzdevumu" aria-label="Meklēt">
-        <label class="check"><input type="checkbox" id="show-done"> Rādīt izpildītos</label>
-        <button class="btn ghost small" id="show-past" type="button" aria-pressed="false">Rādīt pagājušos</button>
-        <label class="check"><input type="checkbox" id="show-text" checked> Datumi no paziņojumiem</label>
-        <a class="btn ghost small" id="ics-link" href="#" download="termini.ics">Lejupielādēt .ics</a>
+        <select class="search" id="dl-course" aria-label="Kurss"><option value="">Visi kursi</option></select>
       </div>
-      <div class="legend"><span><i style="--c:var(--ok)"></i>iesniegts vai izpildīts</span>
-        <span><i style="--c:var(--bad)"></i>nokavēts (nav iesniegts)</span>
-        <span><i style="--c:var(--muted)"></i>pagājis</span>
-        <span><i style="--c:var(--text)"></i>gaidāms</span></div>
       <div id="dl-list"></div>
+      <div class="past-bar"><button class="btn ghost small" id="show-past" type="button" aria-pressed="false">Rādīt pagājušos</button></div>
+      <div id="dl-past"></div>
       <div id="hidden-box"></div>
     </section>
 
@@ -439,7 +431,8 @@ details.ics-more summary { cursor: pointer; color: var(--text-2); font-size: 14p
           <div id="web-cal"></div>
           <div class="form-grid">
             <div>
-              <label class="toggle"><input type="checkbox" name="include_text_dates"> <span>Arī datumi no paziņojumiem</span></label>
+              <label class="toggle"><input type="checkbox" name="include_text_dates" id="f-text"> <span>Datumi no paziņojumiem</span></label>
+              <div class="hint">Termiņi, kas atrasti paziņojumu tekstā (pārbaudi avotu). Rāda gan termiņu sarakstā, gan kalendārā.</div>
             </div>
             <div class="field"><label>Atgādinājumi pirms termiņa</label>
               <div class="rem-list" id="rem-list"></div>
@@ -516,8 +509,6 @@ const KIND = {
   KD: "var(--k-kd)", "Eksāmens": "var(--k-kd)", Tests: "var(--k-test)", MD: "var(--k-md)",
   LD: "var(--k-ld)", PD: "var(--k-ld)", "Termiņš": "var(--k-other)", Uzdevums: "var(--k-other)", Notikums: "var(--k-other)"
 };
-const FILTER_KINDS = [["KD", "KD, eksāmeni", ["KD", "Eksāmens"]], ["MD", "MD", ["MD"]], ["Tests", "Testi", ["Tests"]],
-  ["LD", "LD, PD", ["LD", "PD"]], ["other", "Citi", null]];
 const WD = ["Sv", "P", "O", "T", "C", "Pk", "S"];
 const MON = ["janv.", "febr.", "marts", "apr.", "maijs", "jūn.", "jūl.", "aug.", "sept.", "okt.", "nov.", "dec."];
 const $ = (s, el = document) => el.querySelector(s);
@@ -656,7 +647,7 @@ function ago(iso) {
 
 /* ---------- stāvoklis ---------- */
 let STATUS = {}, VIEW = {}, CONFIG = null, FILES = [];
-const ui = { kinds: new Set(), q: "", showDone: false, showText: true, showPast: false };
+const ui = { course: "", showText: true, showPast: false };
 
 async function loadStatus() {
   try { STATUS = await api("/api/status"); }
@@ -708,6 +699,12 @@ async function loadView() {
   try { VIEW = await api("/api/view"); } catch (e) { VIEW = {}; }
   $("#st-filter").textContent = VIEW.filter || (CONFIG && CONFIG.values.program ? `${CONFIG.values.program}, ${CONFIG.values.group}. gr.` : "nav norādīta");
   if (VIEW.user) $("#st-user").textContent = VIEW.user;
+  const cs = $("#dl-course");
+  const ids = new Set([...(VIEW.deadlines || []), ...(VIEW.text_dates || [])].map(d => String(d.course_id)));
+  cs.replaceChildren(el("option", { value: "", text: "Visi kursi" }),
+    ...(VIEW.courses || []).filter(c => ids.has(String(c.id))).map(c => el("option", { value: String(c.id), text: c.full || c.label })));
+  if (![...cs.options].some(o => o.value === ui.course)) ui.course = "";
+  cs.value = ui.course;
   renderTimeline(); renderDeadlines(); renderChanges(); renderConsult();
 }
 
@@ -720,7 +717,7 @@ function allItems() {
 function renderTimeline() {
   const tl = $("#timeline"); tl.replaceChildren();
   const start = new Date(); start.setHours(0, 0, 0, 0);
-  const items = allItems().filter(d => !d.done || ui.showDone);
+  const items = allItems();
   for (let i = 0; i < 14; i++) {
     const day = new Date(start); day.setDate(start.getDate() + i);
     const dow = day.getDay();
@@ -734,30 +731,13 @@ function renderTimeline() {
       onclick: e => { e.preventDefault(); openDeadline(d); }
     }, el("span", { class: "tl-t", text: d.source === "teksts" ? d.details : d.title }), el("span", { class: "tl-c", text: `${d.kind}, ${d.course}` }))));
     if (todays.length > 3) col.append(el("button", { class: "tl-more linkish", type: "button",
-      onclick: () => { ui.q = ""; $("#q").value = ""; showTab("termini"); document.getElementById("dl-list").scrollIntoView({ behavior: "smooth" }); },
+      onclick: () => { showTab("termini"); document.getElementById("dl-list").scrollIntoView({ behavior: "smooth" }); },
       text: `vēl ${todays.length - 3}` }));
     tl.append(col);
   }
 }
 
 /* ---------- termiņi ---------- */
-function kindMatch(d) {
-  if (!ui.kinds.size) return true;
-  for (const key of ui.kinds) {
-    const f = FILTER_KINDS.find(k => k[0] === key);
-    if (f[2] ? f[2].includes(d.kind) : !["KD", "Eksāmens", "MD", "Tests", "LD", "PD"].includes(d.kind)) return true;
-  }
-  return false;
-}
-function renderKindFilters() {
-  const box = $("#kind-filters"); box.replaceChildren();
-  box.append(el("button", { class: "chip", type: "button", "aria-pressed": String(!ui.kinds.size),
-    onclick: () => { ui.kinds.clear(); renderKindFilters(); renderDeadlines(); } }, "Visi"));
-  FILTER_KINDS.forEach(([key, label, kinds]) => box.append(el("button", {
-    class: "chip", type: "button", "aria-pressed": String(ui.kinds.has(key)),
-    onclick: () => { ui.kinds.has(key) ? ui.kinds.delete(key) : ui.kinds.add(key); renderKindFilters(); renderDeadlines(); }
-  }, el("span", { class: "sw", style: `--c:${kinds ? KIND[kinds[0]] : "var(--muted)"}` }), label)));
-}
 function dlRow(d) {
   const due = new Date(d.due), n = dayDiff(d.due);
   const guess = d.source === "teksts";
@@ -791,6 +771,7 @@ function dlRow(d) {
 }
 function renderDeadlines() {
   const list = $("#dl-list"); list.replaceChildren();
+  $("#dl-past").replaceChildren(); $("#show-past").hidden = true;
   if (!STATUS.auth || !STATUS.auth.mode) {
     const expired = STATUS.auth && STATUS.auth.expired;
     list.append(el("div", { class: "empty" },
@@ -804,10 +785,9 @@ function renderDeadlines() {
       el("button", { class: "btn primary", type: "button", onclick: startSync }, "Sinhronizēt tagad")));
     return;
   }
-  const q = ui.q.toLowerCase(), now = new Date();
-  const items = allItems().filter(d => kindMatch(d) && (ui.showDone || !d.done || (ui.showPast && new Date(d.due) < now))
-    && (!q || `${d.title} ${d.course_full} ${d.course} ${d.section}`.toLowerCase().includes(q)));
-  const past = allItems().filter(d => new Date(d.due) < now);
+  const now = new Date();
+  const items = allItems().filter(d => !ui.course || String(d.course_id) === ui.course);
+  const past = items.filter(d => new Date(d.due) < now);
   const overdue = past.filter(d => !d.done && d.status).length;
   const pb = $("#show-past");
   pb.textContent = ui.showPast ? "Slēpt pagājušos" : `Rādīt pagājušos${past.length ? ` (${past.length}${overdue ? `, ${overdue} nav iesniegti` : ""})` : ""}`;
@@ -819,15 +799,6 @@ function renderDeadlines() {
     ["Šomēnes", d => dayDiff(d.due) > 7 && dayDiff(d.due) <= 31],
     ["Vēlāk", d => dayDiff(d.due) > 31],
   ];
-  if (ui.showPast) {
-    const MONTHS_FULL = ["Janvāris", "Februāris", "Marts", "Aprīlis", "Maijs", "Jūnijs", "Jūlijs", "Augusts", "Septembris", "Oktobris", "Novembris", "Decembris"];
-    const months = [...new Set(items.filter(d => new Date(d.due) < now).map(d => d.due.slice(0, 7)))].sort().reverse();
-    months.reverse().forEach(ym => {
-      const [y, m] = ym.split("-").map(Number);
-      groups.unshift([`Pagājušie: ${MONTHS_FULL[m - 1]}${y !== now.getFullYear() ? " " + y : ""}`,
-        d => new Date(d.due) < now && d.due.slice(0, 7) === ym, false, true]);
-    });
-  }
   const open = allItems().filter(d => !d.done && new Date(d.due) >= now && dayDiff(d.due) <= 7).length;
   $("#cnt-dl").textContent = open ? String(open) : "";
   let shown = 0;
@@ -838,7 +809,19 @@ function renderDeadlines() {
     shown += rows.length;
     list.append(el("div", { class: "group-title" + (alert ? " alert" : ""), text: `${title} (${rows.length})` }), ...rows.map(dlRow));
   }
-  if (!shown) list.append(el("div", { class: "empty", text: q || ui.kinds.size ? "Nekas neatbilst filtram." : "Nav gaidāmu termiņu." }));
+  if (!shown) list.append(el("div", { class: "empty", text: ui.course ? "Šim kursam nav gaidāmu termiņu." : "Nav gaidāmu termiņu." }));
+  // pagājušie: zem saraksta, jaunākie augšā, sagrupēti pa mēnešiem
+  const pl = $("#dl-past");
+  pb.hidden = !past.length;
+  if (ui.showPast) {
+    const MONTHS_FULL = ["Janvāris", "Februāris", "Marts", "Aprīlis", "Maijs", "Jūnijs", "Jūlijs", "Augusts", "Septembris", "Oktobris", "Novembris", "Decembris"];
+    const months = [...new Set(past.map(d => d.due.slice(0, 7)))].sort().reverse();
+    for (const ym of months) {
+      const [y, m] = ym.split("-").map(Number);
+      const rows = past.filter(d => d.due.slice(0, 7) === ym).reverse();
+      pl.append(el("div", { class: "group-title", text: `Pagājušie: ${MONTHS_FULL[m - 1]}${y !== now.getFullYear() ? " " + y : ""} (${rows.length})` }), ...rows.map(dlRow));
+    }
+  }
   const hb = $("#hidden-box"); hb.replaceChildren();
   const hidden = VIEW.hidden || [], otherFiles = (VIEW.report || {}).other || [];
   if (hidden.length || otherFiles.length) {
@@ -1152,6 +1135,7 @@ async function loadConfig() {
     else inp.value = val ?? "";
   }
   renderReminders(v.reminders_minutes || []);
+  ui.showText = v.include_text_dates !== false;
   if (!VIEW.filter) $("#st-filter").textContent = v.program ? `${v.program}, ${v.group || "?"}. gr.` : "nav norādīta";
 }
 /* atgādinājumi: rindas DD HH Min ↔ minūšu saraksts */
@@ -1474,7 +1458,7 @@ function showTab(name) {
 /* ---------- start ---------- */
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) showTab(b.dataset.tab); });
 $("#btn-sync").addEventListener("click", startSync);
-$("#q").addEventListener("input", e => { ui.q = e.target.value; renderDeadlines(); });
+$("#dl-course").addEventListener("change", e => { ui.course = e.target.value; renderDeadlines(); });
 $("#cq").addEventListener("input", renderConsult);
 $("#show-past").addEventListener("click", () => { ui.showPast = !ui.showPast; renderDeadlines(); });
 $("#dlg-close").addEventListener("click", () => $("#dlg").close());
@@ -1484,19 +1468,9 @@ $("#ff-q").addEventListener("input", e => { fui.q = e.target.value; renderFiles(
 $("#sel-all").addEventListener("change", e => { visibleFiles().forEach(f => e.target.checked ? sel.add(f.key) : sel.delete(f.key)); renderFiles(); });
 $("#sel-clear").addEventListener("click", () => { sel.clear(); renderFiles(); });
 $("#dl-selected").addEventListener("click", () => downloadKeys([...sel]));
-$("#show-done").addEventListener("change", e => { ui.showDone = e.target.checked; renderDeadlines(); renderTimeline(); });
-$("#show-text").addEventListener("change", e => { ui.showText = e.target.checked; renderDeadlines(); renderTimeline(); });
+$("#f-text").addEventListener("change", e => { ui.showText = e.target.checked; renderDeadlines(); renderTimeline(); saveConfig(); });
 $("#cfg-form").addEventListener("submit", saveConfig);
 $("#reload-log").addEventListener("click", loadLog);
-$("#ics-link").addEventListener("click", async e => {
-  e.preventDefault();
-  try {
-    const r = await fetch("/api/ics", { headers: { "X-Token": TOKEN } });
-    if (!r.ok) throw new Error("termini.ics vēl nav izveidots — sinhronizē vispirms");
-    const url = URL.createObjectURL(await r.blob());
-    el("a", { href: url, download: "termini.ics" }).click(); URL.revokeObjectURL(url);
-  } catch (err) { toast(err.message, true); }
-});
 $("#theme").addEventListener("click", () => {
   const cur = document.documentElement.dataset.theme
     || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
@@ -1506,7 +1480,6 @@ $("#theme").addEventListener("click", () => {
 });
 try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) { }
 
-renderKindFilters();
 (async () => {
   await loadStatus();
   await loadConfig().catch(() => { });
