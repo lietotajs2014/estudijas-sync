@@ -49,6 +49,37 @@ def _cell(el) -> str:
     return re.sub(r"\s+", " ", el.get_text(" ", strip=True)).strip() if el else ""
 
 
+def _norm(name: str) -> str:
+    return re.sub(r"\W+", " ", name.lower()).strip()
+
+
+def parse_user_grades(soup: BeautifulSoup) -> tuple[dict[str, str], dict[str, str]]:
+    """Kursa vērtējumu atskaite (grade/report/user/index.php). Atgriež ({cmid: atzīme}, {nosaukums: atzīme})
+    tikai tiem elementiem, kam ir atzīme. Nosaukums vajadzīgs, jo paslēptiem testiem tas nav saite."""
+    by_cmid, by_name = {}, {}
+    for tr in soup.select("table.user-grade tr, table.generaltable tr"):
+        head = tr.select_one(".column-itemname, th.item, td.item")
+        cell = tr.select_one("td.column-grade")
+        if not head or not cell:
+            continue
+        for x in cell.select(".action-menu, .dropdown, .sr-only, .visually-hidden, .accesshide"):
+            x.decompose()
+        grade = _cell(cell)
+        if not grade or re.fullmatch(r"[-–—]+|nav novērtēts.*|not yet graded", grade, re.I):
+            continue
+        link = head.select_one('a[href*="/mod/"]')
+        m = CMID_RE.search(link.get("href", "")) if link else None
+        if m:
+            by_cmid[m.group(1)] = grade
+        label = head.select_one(".gradeitemheader") or head
+        for x in label.select(".sr-only, .visually-hidden, .accesshide, img, .icon"):
+            x.decompose()
+        nm = _norm(_cell(label))
+        if nm:
+            by_name[nm] = grade
+    return by_cmid, by_name
+
+
 def quiz_attempts_status(soup: BeautifulSoup) -> str | None:
     """Testa izpildes statuss no testa lapas (mod/quiz/view.php).
     Moodle 4.4+: katrs mēģinājums ir sava tabula ar rindām Statuss / Sākts / Pabeigts / Aizņemtais laiks / Atzīme.
@@ -70,7 +101,19 @@ def quiz_attempts_status(soup: BeautifulSoup) -> str | None:
         if any(re.match(r"statuss|status|state|stāvoklis", k) for k in row):
             attempts.append(row)
     if not attempts:
-        return None
+        # citi izkārtojumi: dt/dd pāri vai vienkārši teksts "Statuss Pabeigts"; pārskata saites = iesniegti mēģinājumi
+        main = soup.select_one("#region-main, [role=main]") or soup
+        for dt in main.select("dt"):
+            dd = dt.find_next_sibling("dd")
+            if dd and re.match(r"statuss|status|state", _cell(dt), re.I):
+                attempts.append({"statuss": _cell(dd)})
+        if not attempts:
+            text = _cell(main)
+            reviews = {a.get("href", "").split("&")[0] for a in main.select('a[href*="/mod/quiz/review.php"]')}
+            if re.search(r"(statuss|status|state)\s*:?\s*(pabeigts|iesniegts|finished|submitted)", text, re.I) or reviews \
+                    or re.search(r"(jūsu|augstākā|galīgā) (galīgā )?atzīme|your final grade|highest grade", text, re.I):
+                return f"izpildīts ({len(reviews)} mēģ.)" if reviews else "izpildīts"
+            return None
 
     def get(a: dict, pat: str) -> str:
         return next((v for k, v in a.items() if re.match(pat, k)), "")
@@ -101,7 +144,10 @@ class WebSource:
         self.site = cfg.site
         self.tz = ZoneInfo(cfg.timezone)
         self.now_naive = datetime.now(self.tz).replace(tzinfo=None)
-        self.quiz_status: dict[str, str] = {}   # cmid -> statuss no testa lapas (kalendāra ierakstiem)
+        self.grades: tuple[dict[str, str], dict[str, str]] = ({}, {})
+        self.quiz_status: dict[str, str] = {}
+        self.grade_by_cmid: dict[str, str] = {}             # visu kursu vērtējumi (kalendāra ierakstiem)
+        self.grade_by_name: dict[tuple[int, str], str] = {}   # cmid -> statuss no testa lapas (kalendāra ierakstiem)
 
     # ---------------------------------------------------------------
     def __enter__(self):
@@ -291,6 +337,15 @@ class WebSource:
             sections = []
             for u in sorted(links):
                 sections += [s for s in self._parse_sections(self.soup(u)) if s["acts"]]
+        try:
+            self.grades = parse_user_grades(self.soup(f"{self.site}/grade/report/user/index.php?id={c.id}"))
+            self.grade_by_cmid.update(self.grades[0])
+            self.grade_by_name.update({(c.id, k): v for k, v in self.grades[1].items()})
+        except LoginRequired:
+            raise
+        except Exception as e:
+            log.info("%s vērtējumi: %s", c.label, e)
+            self.grades = ({}, {})
         seen: set[str] = set()
         first_forum = True
         for sec in sections:
@@ -345,7 +400,13 @@ class WebSource:
             soup = self.soup(url)
             dates = self._activity_dates(soup)
             due = dates.get("due") or dates.get("open")
-            status = quiz_attempts_status(soup) or "nav izpildīts"
+            status = quiz_attempts_status(soup)
+            grade = self.grades[0].get(str(cmid)) or self.grades[1].get(_norm(name))
+            if grade and not (status or "").startswith("izpildīts"):
+                status = f"izpildīts, atzīme: {grade}"   # testa lapa paslēpta/slēgta, bet vērtējums ir
+            elif grade and "atzīme" not in status:
+                status += f", atzīme: {grade}"
+            status = status or "nav izpildīts"
             self.quiz_status[str(cmid)] = status
             if due:
                 res.add_deadline(Deadline(f"cm-{cmid}", c.id, classify_kind(name, "Tests"), name, due,
@@ -499,7 +560,12 @@ class WebSource:
                     if uid in res.deadlines and not res.deadlines[uid].start:
                         res.deadlines[uid].start = dt
                     continue
-                status = self.quiz_status.get(m.group(1)) if mod == "quiz" else None
+                status = None
+                if mod == "quiz":
+                    status = self.quiz_status.get(m.group(1))
+                    grade = self.grade_by_cmid.get(m.group(1)) or self.grade_by_name.get((cid, _norm(name)))
+                    if grade and not (status or "").startswith("izpildīts"):
+                        status = f"izpildīts, atzīme: {grade}"
                 if not status and e.get("_action"):
                     status = "nav iesniegts" if mod == "assign" else "nav izpildīts"
                 res.add_deadline(Deadline(uid, cid, classify_kind(name, "Tests" if mod == "quiz" else "Uzdevums"),

@@ -538,3 +538,26 @@ def test_quiz_attempt_status_from_page():
     assert qs(BeautifulSoup('<div id="region-main"><table><tr><th>Statuss</th><td>Notiek</td></tr></table></div>',
                             "html.parser")) == "sākts, nav iesniegts"
     assert qs(BeautifulSoup('<div id="region-main"><p>Nav mēģinājumu</p></div>', "html.parser")) is None
+
+
+def test_quiz_done_from_gradebook_and_fallbacks():
+    from bs4 import BeautifulSoup
+    from estudijas_sync.web_source import parse_user_grades, quiz_attempts_status as qs, _norm
+    # vērtējumu atskaite: viens tests ar saiti, viens paslēpts (bez saites), viens bez atzīmes
+    html = """<table class="generaltable user-grade"><tbody>
+      <tr><th class="column-itemname"><a class="gradeitemheader" href="https://x/mod/quiz/view.php?id=6745366">Tests 6.1</a></th>
+          <td class="column-grade">9,00</td></tr>
+      <tr><th class="column-itemname"><span class="gradeitemheader"><img class="icon" alt="Tests">Mehāniskās īpašības I</span></th>
+          <td class="column-grade">7,50</td></tr>
+      <tr><th class="column-itemname"><a href="https://x/mod/quiz/view.php?id=1">Tests 7.1</a></th>
+          <td class="column-grade">-</td></tr></tbody></table>"""
+    by_cmid, by_name = parse_user_grades(BeautifulSoup(html, "html.parser"))
+    assert by_cmid == {"6745366": "9,00"}, by_cmid
+    assert by_name.get(_norm("Mehāniskās īpašības I")) == "7,50" and _norm("Tests 7.1") not in by_name
+    # testa lapa bez tabulas: dt/dd, teksts vai pārskata saites
+    assert qs(BeautifulSoup('<div id="region-main"><dl><dt>Statuss</dt><dd>Pabeigts</dd></dl></div>',
+                            "html.parser")).startswith("izpildīts")
+    assert qs(BeautifulSoup('<div id="region-main"><a href="/mod/quiz/review.php?attempt=5&cmid=1">Pārskats</a></div>',
+                            "html.parser")) == "izpildīts (1 mēģ.)"
+    assert qs(BeautifulSoup('<div id="region-main">Jūsu galīgā atzīme šim testam ir 8,00/10,00.</div>',
+                            "html.parser")) == "izpildīts"
