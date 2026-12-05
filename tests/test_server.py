@@ -236,6 +236,22 @@ def test_panel_web_mode(client, monkeypatch):
     assert client.get("/api/file", params={"path": "../../test.db"}).status_code == 404
     assert client.post("/api/zip", json={"keys": ["k1"]}, headers=h).status_code == 400   # nav ielādēts
 
+    # ar roku atzīmēts "izdarīts": pagājušais termiņš vairs neskaitās nokavēts
+    import json as _json
+    from server.runner import view_path
+    view_path(uid).parent.mkdir(parents=True, exist_ok=True)
+    view_path(uid).write_text(_json.dumps({"deadlines": [
+        {"uid": "cm-1", "status": "Nav iesniegts", "done": False},
+        {"uid": "cm-2", "status": "Iesniegts", "done": True}]}), encoding="utf-8")
+    assert client.post("/api/done", json={"uid": "cm-1", "done": True}, headers=h).json()["ok"]
+    assert client.post("/api/done", json={"uid": "cm-2", "done": True}, headers=h).json()["ok"]
+    dls = client.get("/api/view", headers=h).json()["deadlines"]
+    assert dls[0]["done"] and dls[0]["manual_done"] and dls[0]["status"] == "Atzīmēts kā izdarīts"
+    assert dls[1]["status"] == "Iesniegts" and "manual_done" not in dls[1]      # estudijas jau rāda — neaiztiek
+    client.post("/api/done", json={"uid": "cm-1", "done": False}, headers=h)
+    assert client.get("/api/view", headers=h).json()["deadlines"][0]["done"] is False
+    assert client.post("/api/done", json={"uid": ""}, headers=h).status_code == 400
+
     # "Aizmirst piekļuvi" izdzēš sesiju
     assert client.post("/api/logout", headers=h).json()["ok"]
     assert client.get("/api/status", headers=h).json()["auth"]["mode"] is None

@@ -1094,9 +1094,22 @@ function openDeadline(d) {
     cons && hasConsultInfo(cons) ? el("button", { class: overdueD ? "btn" : "btn ghost", type: "button", onclick: () => gotoConsult(d.course_id) }, "Konsultācijas") : null,
     d.url ? el("a", { class: "btn primary", href: d.url, target: "_blank", rel: "noopener" }, guess ? "Atvērt avotu estudijās" : "Atvērt estudijās") : null,
     course ? el("a", { class: "btn ghost", href: course.url, target: "_blank", rel: "noopener" }, "Atvērt kursu") : null,
-    files.length ? el("button", { class: "btn ghost", type: "button", onclick: () => { dlg.close(); fui.dl = d.uid; fui.course = ""; showTab("faili"); } }, "Rādīt failos") : null));
+    files.length ? el("button", { class: "btn ghost", type: "button", onclick: () => { dlg.close(); fui.dl = d.uid; fui.course = ""; showTab("faili"); } }, "Rādīt failos") : null,
+    d.manual_done ? el("button", { class: "btn ghost", type: "button", onclick: () => setManualDone(d, false) }, "Atcelt atzīmi “izdarīts”")
+      : !d.done && new Date(d.due) < new Date() ? el("button", { class: "btn ghost", type: "button", onclick: () => setManualDone(d, true) }, "Atzīmēt kā izdarītu") : null));
   $("#dlg-body").replaceChildren(...body.flat());
   dlg.showModal();
+}
+
+/* ar roku atzīmēts "izdarīts" — kad estudijas pašas nerāda iesniegšanu; glabājas serverī, skaitās kā izpildīts */
+async function setManualDone(d, done) {
+  try { await post("/api/done", { uid: d.uid, done }); }
+  catch (e) { toast(e.message, true); return; }
+  await loadView();
+  const fresh = ["deadlines", "text_dates", "hidden"].flatMap(k => VIEW[k] || []).find(x => x.uid === d.uid);
+  toast(done ? "Atzīmēts kā izdarīts" : "Atzīme noņemta");
+  $("#dlg").close();
+  if (fresh) openDeadline(fresh);
 }
 
 function fileUrl(p, save = false) { return `/api/file?path=${encodeURIComponent(p)}${save ? "&download=1" : ""}`; }

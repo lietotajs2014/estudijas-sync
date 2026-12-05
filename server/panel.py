@@ -148,9 +148,37 @@ def api_status(request: Request, user: User = Depends(api_user)):
     return out
 
 
+MANUAL_DONE_STATUS = "Atzīmēts kā izdarīts"
+
+
+def apply_manual_done(view: dict, marked) -> dict:
+    """Ar roku atzīmētie termiņi (prefs["manual_done"]) skaitās izpildīti, ja estudijas to pašas nerāda."""
+    marked = set(marked or [])
+    for key in ("deadlines", "text_dates", "hidden"):
+        for d in view.get(key) or []:
+            if d.get("uid") in marked and not d.get("done"):
+                d.update(done=True, manual_done=True, status=MANUAL_DONE_STATUS)
+    return view
+
+
 @router.get("/api/view")
 def api_view(user: User = Depends(api_user)):
-    return load_view(user.id) or {}
+    return apply_manual_done(load_view(user.id) or {}, (user.prefs or {}).get("manual_done"))
+
+
+@router.post("/api/done")
+def api_done(body: dict = Body(...), user: User = Depends(api_user), db: Session = Depends(get_db)):
+    uid = str(body.get("uid") or "").strip()[:200]
+    if not uid:
+        raise HTTPException(400, "Nav norādīts termiņš.")
+    p = dict(user.prefs or {})
+    marked = [u for u in p.get("manual_done") or [] if u != uid]
+    if body.get("done", True):
+        marked.append(uid)
+    p["manual_done"] = marked[-1000:]
+    user.prefs = p
+    db.commit()
+    return {"ok": True, "done": bool(body.get("done", True))}
 
 
 def _files(user: User) -> dict:
