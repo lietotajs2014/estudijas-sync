@@ -30,7 +30,7 @@ from .claude_mcp import connector_url
 from .db import SessionLocal, User, get_db
 from .gdrive import folder_url, has_scope
 from .google_oauth import CALENDAR_SCOPE, DRIVE_SCOPE
-from .runner import build_config, ics_path, load_view, prefs, read_job, user_dir
+from .runner import apply_manual_done, build_config, ics_path, load_view, prefs, read_job, user_dir
 from .settings import settings
 
 log = logging.getLogger(__name__)
@@ -146,19 +146,6 @@ def api_status(request: Request, user: User = Depends(api_user)):
     out["flash"] = request.session.pop("flash", None)     # paziņojumi pēc Google Drive / formu darbībām
     out["tab"] = request.session.pop("tab", None)
     return out
-
-
-MANUAL_DONE_STATUS = "Atzīmēts kā izdarīts"
-
-
-def apply_manual_done(view: dict, marked) -> dict:
-    """Ar roku atzīmētie termiņi (prefs["manual_done"]) skaitās izpildīti, ja estudijas to pašas nerāda."""
-    marked = set(marked or [])
-    for key in ("deadlines", "text_dates", "hidden"):
-        for d in view.get(key) or []:
-            if d.get("uid") in marked and not d.get("done"):
-                d.update(done=True, manual_done=True, status=MANUAL_DONE_STATUS)
-    return view
 
 
 @router.get("/api/view")

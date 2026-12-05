@@ -63,6 +63,8 @@ def calendar_sync(user, cfg, view: dict) -> int:
     saved = (user.prefs or {}).get("gcal_calendar_id")
     if saved:
         state.data["gcal_calendar_id"] = saved
+    from .runner import apply_manual_done
+    view = apply_manual_done(json.loads(json.dumps(view)), (user.prefs or {}).get("manual_done"))
     dls, courses = gcal.deadlines_from_view(view, cfg.include_text_dates)
     try:
         return gcal.sync(cfg, state, dls, courses, datetime.now(ZoneInfo(cfg.timezone)), svc=svc)

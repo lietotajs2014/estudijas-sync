@@ -41,6 +41,21 @@ def load_view(user_id: int) -> dict | None:
         return None
 
 
+# "Izpildīts…", lai Deadline.done (model.py) to saprastu arī Google kalendārā
+MANUAL_DONE_STATUS = "Izpildīts (atzīmēts ar roku)"
+
+
+def apply_manual_done(view: dict, marked) -> dict:
+    """Ar roku atzīmētie termiņi (prefs["manual_done"]) skaitās izpildīti, ja estudijas to pašas nerāda.
+    Panelī tas redzams uzreiz; Google kalendārā — nākamajā sinhronizācijā vai "Pārsinhronizēt kalendāru"."""
+    marked = set(marked or [])
+    for key in ("deadlines", "text_dates", "hidden"):
+        for d in view.get(key) or []:
+            if d.get("uid") in marked and not d.get("done"):
+                d.update(done=True, manual_done=True, status=MANUAL_DONE_STATUS)
+    return view
+
+
 def prefs(user: User) -> dict:
     """Lietotāja papildu iestatījumi ar noklusējumiem."""
     p = dict(user.prefs or {})

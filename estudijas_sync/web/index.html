@@ -1107,7 +1107,8 @@ async function setManualDone(d, done) {
   catch (e) { toast(e.message, true); return; }
   await loadView();
   const fresh = ["deadlines", "text_dates", "hidden"].flatMap(k => VIEW[k] || []).find(x => x.uid === d.uid);
-  toast(done ? "Atzīmēts kā izdarīts" : "Atzīme noņemta");
+  toast((done ? "Atzīmēts kā izdarīts" : "Atzīme noņemta")
+    + (STATUS.gcal && STATUS.gcal.enabled ? ". Google kalendārā atjaunosies pēc sinhronizācijas vai “Pārsinhronizēt kalendāru”." : ""));
   $("#dlg").close();
   if (fresh) openDeadline(fresh);
 }

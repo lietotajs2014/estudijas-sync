@@ -246,7 +246,7 @@ def test_panel_web_mode(client, monkeypatch):
     assert client.post("/api/done", json={"uid": "cm-1", "done": True}, headers=h).json()["ok"]
     assert client.post("/api/done", json={"uid": "cm-2", "done": True}, headers=h).json()["ok"]
     dls = client.get("/api/view", headers=h).json()["deadlines"]
-    assert dls[0]["done"] and dls[0]["manual_done"] and dls[0]["status"] == "Atzīmēts kā izdarīts"
+    assert dls[0]["done"] and dls[0]["manual_done"] and dls[0]["status"] == "Izpildīts (atzīmēts ar roku)"
     assert dls[1]["status"] == "Iesniegts" and "manual_done" not in dls[1]      # estudijas jau rāda — neaiztiek
     client.post("/api/done", json={"uid": "cm-1", "done": False}, headers=h)
     assert client.get("/api/view", headers=h).json()["deadlines"][0]["done"] is False
@@ -522,3 +522,24 @@ def test_claude_secret_same_on_two_devices(client, monkeypatch):
         db.commit()
         assert _user_for("vecais-" + "k" * 30, db).id == u.id
         assert get_secret(u, db) == "vecais-" + "k" * 30
+
+
+def test_calendar_sync_uses_manual_done(monkeypatch, tmp_path):
+    """Ar roku atzīmētais "izdarīts" nonāk Google kalendārā (sinhronizācijā / "Pārsinhronizēt kalendāru")."""
+    from datetime import timedelta
+    from types import SimpleNamespace
+
+    from estudijas_sync import gcal
+    from server import gdrive
+
+    past = (datetime.now().astimezone() - timedelta(days=3)).isoformat()
+    view = {"deadlines": [{"uid": "cm-5", "course_id": 1, "kind": "MD", "title": "MD1", "due": past,
+                           "status": "Nav iesniegts", "done": False}]}
+    seen = []
+    monkeypatch.setattr(gdrive, "_service", lambda user, name: None)
+    monkeypatch.setattr(gcal, "sync", lambda cfg, state, dls, courses, now, svc=None: seen.extend(dls) or 1)
+    user = SimpleNamespace(prefs={"manual_done": ["cm-5"]})
+    cfg = SimpleNamespace(data_dir=tmp_path, include_text_dates=True, timezone="Europe/Riga")
+    gdrive.calendar_sync(user, cfg, view)
+    assert seen[0].done and seen[0].status.startswith("Izpildīts")
+    assert view["deadlines"][0]["done"] is False          # view.json dati netiek mainīti
