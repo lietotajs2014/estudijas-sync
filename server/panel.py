@@ -24,6 +24,8 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from sqlalchemy.orm import Session, object_session
 
+from estudijas_sync.util import course_id
+
 from .claude_mcp import connector_url
 from .db import SessionLocal, User, get_db
 from .gdrive import folder_url, has_scope
@@ -211,6 +213,7 @@ def config_dict(user: User) -> dict:
         "email": p.get("rtu_email", ""), "program": user.program or "", "group": user.group or "",
         "extra_groups": list(user.extra_groups or []),
         "other_groups": p["other_groups"], "exclude_courses": list(user.exclude_courses or []),
+        "extra_courses": list(p["extra_courses"]),
         "only_categories": list(p["only_categories"]), "lookahead_days": int(p["lookahead_days"]),
         "download_max_mb": float(p["download_max_mb"]), "include_text_dates": bool(p["include_text_dates"]),
         "reminders_minutes": list(p["reminders_minutes"]), "download_all": bool(p["download_all"]),
@@ -266,6 +269,13 @@ def api_config_save(body: dict = Body(...), user: User = Depends(api_user), db: 
             user.extra_groups = _coerce("list", body["extra_groups"])[:10]
         if "exclude_courses" in body:
             user.exclude_courses = _coerce("list", body["exclude_courses"])[:30]
+        if "extra_courses" in body:
+            links = _coerce("list", body["extra_courses"])
+            bad = [x for x in links if course_id(x) is None]
+            if bad:
+                raise ValueError(f"Nesaprotu kursa saiti: {bad[0]} (vajag estudijas.rtu.lv/course/view.php?id=…)")
+            p["extra_courses"] = list(dict.fromkeys(
+                f"{settings.moodle_site}/course/view.php?id={course_id(x)}" for x in links))[:20]
         for k, kind in (("other_groups", "other"), ("only_categories", "list"), ("lookahead_days", "int"),
                         ("download_max_mb", "float"), ("include_text_dates", "bool"), ("reminders_minutes", "intlist"),
                         ("download_all", "bool")):

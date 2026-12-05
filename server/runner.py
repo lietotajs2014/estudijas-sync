@@ -46,6 +46,7 @@ def prefs(user: User) -> dict:
     p = dict(user.prefs or {})
     p.setdefault("other_groups", "skip")
     p.setdefault("only_categories", [])
+    p.setdefault("extra_courses", [])
     p.setdefault("download_max_mb", 200)
     p.setdefault("lookahead_days", 150)
     p.setdefault("include_text_dates", True)
@@ -70,7 +71,7 @@ def build_config(user: User):
         cfg, data_dir=data, config_path=data / "config.toml", site=settings.moodle_site, output_dir=out, timezone=settings.timezone,
         program=user.program or "", group=user.group or "",
         my_groups=[str(g) for g in (user.extra_groups or [])],
-        exclude_courses=list(user.exclude_courses or []),
+        exclude_courses=list(user.exclude_courses or []), extra_courses=list(p["extra_courses"]),
         other_groups=p["other_groups"], only_categories=list(p["only_categories"]),
         download_max_mb=float(p["download_max_mb"]), lookahead_days=int(p["lookahead_days"]),
         include_text_dates=bool(p["include_text_dates"]), reminders_minutes=[int(x) for x in p["reminders_minutes"]],

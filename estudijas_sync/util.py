@@ -12,6 +12,15 @@ _BLOCK_TAGS = ["p", "div", "tr", "h1", "h2", "h3", "h4", "h5", "h6", "table", "u
                "section", "article", "blockquote", "pre", "hr"]
 
 
+def course_id(link: str) -> int | None:
+    """Kursa ID no e-studiju saites (course/view.php?id=123) vai tikai skaitļa."""
+    s = str(link).strip()
+    if s.isdigit():
+        return int(s)
+    m = re.search(r"/course/view\.php\?(?:[^#\s]*&)?id=(\d+)", s)
+    return int(m.group(1)) if m else None
+
+
 def html_to_text(html: str | None) -> str:
     """Pārvērš HTML lasāmā tekstā, saglabājot rindkopas kā atsevišķas rindas
     (svarīgi, lai datums un atslēgvārds paliktu vienā rindā)."""
