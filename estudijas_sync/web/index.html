@@ -1206,6 +1206,16 @@ function renderAccount() {
   box.replaceChildren(...kids);
 }
 const GCAL_HOME = "https://calendar.google.com/calendar/r";
+async function resyncCalendar(btn) {
+  const label = btn.textContent;
+  btn.disabled = true; btn.textContent = "Sinhronizē…";
+  try {
+    const r = await post("/api/gcal/resync");
+    const n = r.changes || 0;
+    toast(n ? `Kalendārs atjaunināts: ${n} ${n % 10 === 1 && n % 100 !== 11 ? "izmaiņa" : "izmaiņas"}` : "Kalendārā nav izmaiņu");
+  } catch (e) { toast(e.message, true); }
+  finally { btn.disabled = false; btn.textContent = label; }
+}
 function googleBtn(label = "Pieslēgt Google", primary = false) {
   return el("button", { class: primary ? "btn primary" : "btn small", type: "button", onclick: () => postForm("/settings/google/connect") }, label);
 }
@@ -1230,6 +1240,8 @@ function renderWebPanels() {
         optSwitch("gcal_enabled", "Google Calendar", "Termiņi kalendārā “RTU estudijas” pēc katras sinhronizācijas: iesniegtie zaļi, nokavētie sarkani.",
           !!g.enabled, !g.connected, reload),
         el("div", { class: "row" },
+          g.enabled ? el("button", { class: "btn small", type: "button", title: "Ieliek kalendārā esošos termiņus un to izmaiņas (e-studijas nepārlasa)",
+            onclick: e => resyncCalendar(e.currentTarget) }, "Pārsinhronizēt kalendāru") : null,
           el("a", { class: "btn small", href: GCAL_HOME, target: "_blank", rel: "noopener" }, "Atvērt kalendāru"),
           STATUS.ics_url ? el("a", { class: "btn ghost small", href: STATUS.ics_download || STATUS.ics_url, download: "termini.ics" }, "Lejupielādēt .ics") : null)),
       el("div", { class: "gsub" },
