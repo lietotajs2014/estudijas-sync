@@ -87,11 +87,33 @@ def download_user_ids() -> list[int]:
         return [uid for uid, req in db.execute(q.order_by(User.id)) if req]
 
 
+def clear_stale_jobs() -> None:
+    """Worker ir viens, tāpēc startā neviens darbs nevar notikt — pārtrauktie (restarts darba vidū) citādi
+    bloķētu pogu "Sinhronizēt" līdz 2 h."""
+    import json
+    from datetime import datetime, timezone
+    from .runner import _write_json
+    from .settings import settings
+    for f in (settings.data_dir / "users").glob("*/.estudijas-sync/job.json"):
+        try:
+            data = json.loads(f.read_text(encoding="utf-8"))
+            if not data.get("job"):
+                continue
+            data["last_job"] = {**data["job"], "ok": False, "message": "Pārtraukts (serveris restartēts) — sinhronizē vēlreiz.",
+                                "finished": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+            data["job"] = None
+            _write_json(f, data)
+            log.info("Notīrīts pārtraukts darbs: %s", f)
+        except (OSError, ValueError) as e:
+            log.warning("%s: %s", f, e)
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     signal.signal(signal.SIGTERM, _handle_stop)
     signal.signal(signal.SIGINT, _handle_stop)
     init_db()
+    clear_stale_jobs()
     log.info("Worker palaists (sinhronizē tikai pēc pieprasījuma)")
     while not _stop:
         for uid in download_user_ids():   # atzīmētie faili — ātri, tāpēc pirms sinhronizācijām

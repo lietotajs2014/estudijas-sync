@@ -545,3 +545,13 @@ def test_calendar_sync_uses_manual_done(monkeypatch, tmp_path):
     gdrive.calendar_sync(user, cfg, view)
     assert seen[0].done and seen[0].status.startswith("Izpildīts")
     assert view["deadlines"][0]["done"] is False          # view.json dati netiek mainīti
+
+
+def test_worker_clears_stale_jobs():
+    import json
+    from server import worker
+    from server.runner import job_path, _write_json
+    _write_json(job_path(987), {"job": {"name": "Sinhronizācija", "started": "2026-01-01T00:00:00+00:00"}, "last_job": None})
+    worker.clear_stale_jobs()
+    data = json.loads(job_path(987).read_text(encoding="utf-8"))
+    assert data["job"] is None and data["last_job"]["ok"] is False
