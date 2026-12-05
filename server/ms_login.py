@@ -45,6 +45,27 @@ DETECT_JS = r"""
                     "#idTD_Error, #errorDisplay, [role=alert]:not(:empty)");
   const who = txt("#displayName, #userDisplayName, .identity, #idDiv_SAOTCC_Title ~ .identity");
   if (vis("#KmsiCheckboxField, #KmsiDescription")) return {step: "kmsi"};
+  // "Uzturēsim jūsu kontu drošībā" / pievienot papildu drošības informāciju → nekad nepievienojam, spiežam "Ne tagad"
+  document.querySelectorAll("[data-es-skip]").forEach(e => e.removeAttribute("data-es-skip"));
+  const head = ((document.body && document.body.innerText) || "").slice(0, 3000);
+  if (/drošīb|secure|protect|aizsarg|papildu|additional security|more information/i.test(head) &&
+      !vis("input[type=password], #passwordInput, input[name=loginfmt], input[type=email], input[name=otc], #idTxtBx_SAOTCC_OTC, " +
+           "#idRichContext_DisplaySign, .displaySign, #idDiv_SAOTCAS_Title, #idDiv_SAOTCAS_Description, #idDiv_SAOTCS_Proofs")) {
+    const skip = vis("#btnAskLater") || [...document.querySelectorAll(
+        "a, button, [role=button], [role=link], input[type=submit], input[type=button]")].filter(ok).find(e => {
+      const t = (e.innerText || e.value || e.getAttribute("aria-label") || "").trim();
+      return t.length < 80 && /^(ne tagad|not now|skip|ask later|jautāt vēlāk|vēlāk|izlaist|atcelt|cancel)/i.test(t); });
+    if (skip) { skip.setAttribute("data-es-skip", "1"); return {step: "skip_security"}; }
+  }
+  // Microsoft kļūda pēc e-pasta (passkey/Authenticator neizdevās) ar pogu "Izmantot paroli" apakšā → spiežam to
+  if (!vis("input[type=password], #passwordInput")) {
+    document.querySelectorAll("[data-es-pw]").forEach(e => e.removeAttribute("data-es-pw"));
+    const pw = vis("#idA_PWD_SwitchToPassword") || [...document.querySelectorAll(
+        "a, button, [role=button], [role=link], input[type=submit], input[type=button]")].filter(ok).find(e => {
+      const t = (e.innerText || e.value || e.getAttribute("aria-label") || "").trim();
+      return t.length < 80 && /parol|password/i.test(t) && !/aizmirs|forgot|reset|atiest|nomain|change/i.test(t); });
+    if (pw) { pw.setAttribute("data-es-pw", "1"); return {step: "use_password"}; }
+  }
   const num = txt("#idRichContext_DisplaySign, .displaySign, [data-testid=displaySign]");
   if (num) return {step: "number", number: num, text: txt("#idDiv_SAOTCAS_Description, #idDiv_SAOTCAS_Title")};
   if (vis("input[name=otc], #idTxtBx_SAOTCC_OTC, input[autocomplete=one-time-code]"))
@@ -69,6 +90,8 @@ SEL = {
     "other": "#signInAnotherWay, #idA_SAASTO_Alternative, a:has-text('Sign in another way'), "
              "a:has-text('Pierakstīties citā veidā'), a:has-text('Cits pierakstīšanās veids')",
     "kmsi_yes": "#idSIButton9",
+    "use_password": "[data-es-pw]",
+    "skip_security": "[data-es-skip]",
     "moodle_sso": "a[href*='auth/oidc'], a[href*='auth/oauth2/login.php'], a.login-identityprovider-btn, "
                   "a[href*='auth/saml']",
 }
@@ -94,6 +117,8 @@ class LoginSession:
         self.finished: float | None = None
         self._pending: tuple[str, float] = ("", 0.0)
         self._email_sent = False    # automātiski e-pastu ievada tikai vienreiz
+        self._pw_switches = 0       # "Izmantot paroli" spiežam pats, bet ne bezgalīgi
+        self._skips = 0             # "Uzturēsim kontu drošībā" → "Ne tagad"
         self.thread = threading.Thread(target=self._run, daemon=True, name=f"mslogin-{user_id}")
 
     # ---- no web pavediena
@@ -232,6 +257,20 @@ class LoginSession:
                 self._click(page, SEL["kmsi_yes"])        # "Palikt pierakstītam?" → Jā
                 self._keep(step="loading", message="Pabeidzu pieteikšanos…")
                 continue
+            if step == "skip_security":
+                if self._skips < 6 and self._click(page, SEL["skip_security"]):
+                    self._skips += 1
+                    self._pending = ("skip_security", time.time())
+                    self._keep(step="loading", message="Izlaižu drošības informācijas pievienošanu…")
+                    continue
+                step = st["step"] = "unknown"
+            if step == "use_password":
+                if self._pw_switches < 3 and self._click(page, SEL["use_password"]):
+                    self._pw_switches += 1
+                    self._pending = ("use_password", time.time())
+                    self._keep(step="loading", message="Pārslēdzu uz paroles ievadi…")
+                    continue
+                step = st["step"] = "unknown"
             if step == "email" and self.email and not self._email_sent and not st.get("error"):
                 self._email_sent = True
                 self._pending = ("email", time.time())

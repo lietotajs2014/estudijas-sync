@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 os.environ.setdefault("ESTUDIJAS_SYNC_HOME", tempfile.mkdtemp())
 
-STATE = {"approved": False, "passwords": []}
+STATE = {"approved": False, "passwords": [], "detour": False, "added_security": False}
 
 PAGE = "<!doctype html><html><head><meta charset=utf-8><title>{t}</title></head><body>{b}</body></html>"
 
@@ -65,6 +65,14 @@ class Fake(BaseHTTPRequestHandler):
         if p == "/ms/pwd":
             return self._html('<div id=displayName>janis@edu.rtu.lv</div><input type=email name=loginfmt style="display:none">'
                               '<form method=post action=/ms/pass><input type=password name=passwd id=i0118></form>')
+        if p == "/ms/nopasskey":       # kļūda pēc e-pasta, apakšā poga uz paroles ievadi
+            return self._html('<div id=idTD_Error>Microsoft nevar jūs pierakstīt ar šo metodi.</div>'
+                              '<a href="#" id=idA_PWD_Forgot>Aizmirsāt paroli?</a>'
+                              '<a href="/ms/pwd" id=idA_PWD_SwitchToPassword>Izmantot paroli</a>')
+        if p == "/ms/proofup":         # "Uzturēsim jūsu kontu drošībā"
+            return self._html('<h1>Uzturēsim jūsu kontu drošībā</h1>'
+                              '<form method=post action=/ms/add_security><input type=submit value=Tālāk></form>'
+                              '<a href="/ms/mfa" id=btnAskLater>Ne tagad</a>')
         if p == "/ms/mfa":
             return self._html('<div id=idDiv_SAOTCAS_Title>Approve sign in request</div><div id=idRichContext_DisplaySign>42</div>'
                               '<script>setInterval(()=>fetch("/ms/approved").then(r=>r.text()).then(t=>{if(t==="yes")location="/ms/kmsi"}),300)</script>')
@@ -85,16 +93,19 @@ class Fake(BaseHTTPRequestHandler):
         if p == "/ms/email":
             f = self._form()
             if f.get("loginfmt", "").endswith("@edu.rtu.lv"):
-                return self._redirect("/ms/pwd")
+                return self._redirect("/ms/nopasskey" if STATE["detour"] else "/ms/pwd")
             return self._html('<div id=usernameError>Šāds konts nav atrasts.</div>'
                               '<form method=post action=/ms/email><input type=email name=loginfmt></form>')
         if p == "/ms/pass":
             pw = self._form().get("passwd", "")
             STATE["passwords"].append(pw)
             if pw == "pareizi":
-                return self._redirect("/ms/mfa")
+                return self._redirect("/ms/proofup" if STATE["detour"] else "/ms/mfa")
             return self._html('<div id=passwordError>Parole nav pareiza.</div>'
                               '<form method=post action=/ms/pass><input type=password name=passwd></form>')
+        if p == "/ms/add_security":
+            STATE["added_security"] = True
+            return self._html("<p>Pievieno metodi…</p>")
         if p == "/ms/kmsi_yes":
             return self._redirect("/my/", ["MoodleSession=ok; Path=/; HttpOnly", "ESTSAUTHPERSISTENT=p; Path=/; Max-Age=999999"])
         if p.startswith("/lib/ajax/service.php"):
@@ -124,7 +135,7 @@ def fake_site(monkeypatch):
     monkeypatch.setattr(moodle_link, "ALLOWED_COOKIE_DOMAINS", moodle_link.ALLOWED_COOKIE_DOMAINS + ("127.0.0.1",))
     srv = ThreadingHTTPServer(("127.0.0.1", 0), Fake)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    STATE.update(approved=False, passwords=[])
+    STATE.update(approved=False, passwords=[], detour=False, added_security=False)
     yield f"http://127.0.0.1:{srv.server_address[1]}"
     srv.shutdown()
 
@@ -175,6 +186,22 @@ def test_ms_login_flow(fake_site):
     s.thread.join(10)
     assert not s.active and s.shot is None             # pārlūks aizvērts, ekrānuzņēmums izmests
     assert "pareizi" not in json.dumps(s.snapshot())   # parole stāvoklī neparādās
+
+
+def test_ms_login_auto_password_and_skip_security(fake_site):
+    """Kļūda pēc e-pasta → pats spiež "Izmantot paroli"; "Uzturēsim kontu drošībā" → pats spiež "Ne tagad"."""
+    from server.ms_login import LoginSession
+
+    STATE["detour"] = True
+    s = LoginSession(10, "janis@edu.rtu.lv", fake_site, lambda *a: "")
+    s.start()
+    _wait(s, "password")                              # nav jāspiež nekas — uzreiz paroles lauks
+    s.send({"a": "password", "v": "pareizi"})
+    st = _wait(s, "number")                           # drošības lapa izlaista pati
+    assert st["number"] == "42" and not STATE["added_security"]
+    STATE["approved"] = True
+    _wait(s, "done")
+    s.thread.join(10)
 
 
 def test_ms_login_cancel(fake_site):
