@@ -58,12 +58,20 @@ def calendar_sync(user, cfg, view: dict) -> int:
 
     svc = _service(user, "calendar")
     state = State(cfg.data_dir / "state.json")
+    # Kalendāra ID glabājas arī DB: state.json var pārrakstīt cits process (lejupielāde, Claude), un tad
+    # katrā sinhronizācijā tapa jauns "RTU estudijas" kalendārs.
+    saved = (user.prefs or {}).get("gcal_calendar_id")
+    if saved:
+        state.data["gcal_calendar_id"] = saved
     dls, courses = gcal.deadlines_from_view(view, cfg.include_text_dates)
     try:
         return gcal.sync(cfg, state, dls, courses, datetime.now(ZoneInfo(cfg.timezone)), svc=svc)
     finally:
         # vienmēr saglabā kalendāra ID (arī ja kāds notikums neizdevās), citādi nākamreiz top jauns kalendārs
         state.save()
+        cid = state.data.get("gcal_calendar_id")
+        if cid and cid != saved:
+            user.prefs = {**(user.prefs or {}), "gcal_calendar_id": cid}
 
 
 def _q(s: str) -> str:

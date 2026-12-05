@@ -110,33 +110,61 @@ def deadlines_from_view(view: dict, include_text: bool) -> tuple[list[Deadline],
 
 
 def ensure_calendar(svc, cfg: Config, state: State) -> str:
+    """Viens kalendārs "RTU estudijas": izmanto saglabāto, citādi atrod pēc nosaukuma; liekos dublikātus dzēš."""
     from googleapiclient.errors import HttpError
 
-    cid = state.data.get("gcal_calendar_id")
-    if cid:
+    keep = state.data.get("gcal_calendar_id")
+    if keep:
         try:
-            _execute(svc.calendars().get(calendarId=cid))
-            return cid
+            _execute(svc.calendars().get(calendarId=keep))
         except HttpError as e:
             # tikai ja kalendārs tiešām izdzēsts; citas kļūdas (limits, 5xx, tīkls) — nevis jauns kalendārs
             if e.resp.status not in (404, 410):
                 raise
+            keep = None
+    same: list[str] = []
     page = None
     while True:
         try:
             lst = svc.calendarList().list(pageToken=page).execute()
-        except Exception:  # noqa: BLE001  (calendar.app.created scope sarakstu var neatļaut — tad veido jaunu)
+        except Exception:  # noqa: BLE001  (ja saraksts nav atļauts, paļaujas uz saglabāto ID)
             break
-        for it in lst.get("items", []):
-            if it.get("summary") == cfg.google_calendar_name:
-                state.data["gcal_calendar_id"] = it["id"]
-                return it["id"]
+        same += [it["id"] for it in lst.get("items", [])
+                 if it.get("summary") == cfg.google_calendar_name and not it.get("deleted")]
         page = lst.get("nextPageToken")
         if not page:
             break
-    cal = svc.calendars().insert(body={"summary": cfg.google_calendar_name, "timeZone": cfg.timezone}).execute()
-    state.data["gcal_calendar_id"] = cal["id"]
-    return cal["id"]
+    if not keep and same:
+        keep = same[0]
+    if not keep:
+        keep = svc.calendars().insert(body={"summary": cfg.google_calendar_name, "timeZone": cfg.timezone}).execute()["id"]
+    state.data["gcal_calendar_id"] = keep
+    for cid in same:  # agrāk sinhronizācija varēja izveidot vairākus "RTU estudijas" — atstāj tikai vienu
+        if cid != keep:
+            try:
+                svc.calendars().delete(calendarId=cid).execute()
+                log.info("Izdzēsts kalendāra dublikāts %s", cid)
+            except Exception as e:  # noqa: BLE001
+                log.warning("Neizdevās dzēst kalendāra dublikātu %s: %s", cid, e)
+    return keep
+
+
+def _existing_events(svc, cid: str) -> dict[str, dict]:
+    """Visi mūsu notikumi kalendārā: id → {hash, start}. Neatkarīgi no state.json."""
+    out: dict[str, dict] = {}
+    page = None
+    while True:
+        res = _execute(svc.events().list(calendarId=cid, pageToken=page, maxResults=2500, showDeleted=False))
+        for it in res.get("items", []):
+            eid = it.get("id", "")
+            if not eid.startswith("rtu") or eid.startswith("rtunotice"):
+                continue
+            st = it.get("start", {})
+            out[eid] = {"hash": it.get("extendedProperties", {}).get("private", {}).get("h"),
+                        "start": st.get("dateTime") or st.get("date")}
+        page = res.get("nextPageToken")
+        if not page:
+            return out
 
 
 def _event_id(uid: str) -> str:
@@ -182,43 +210,51 @@ def _execute(req, tries: int = 4):
 
 def sync(cfg: Config, state: State, deadlines: list[Deadline], courses: dict[int, Course], now: datetime,
          svc=None) -> int:
+    """Atjaunina tikai mainītos notikumus; nemainītos neaiztiek; vairs neesošos nākotnes notikumus dzēš."""
     from googleapiclient.errors import HttpError
 
     svc = svc or get_service(cfg)
     cid = ensure_calendar(svc, cfg, state)
-    synced: dict = state.data.setdefault("gcal_events", {})
+    existing = _existing_events(svc, cid)
     current: dict[str, dict] = {}
     changed = 0
     for d in deadlines:
         eid = _event_id(d.uid)
+        if eid in current:  # tas pats termiņš divreiz sarakstā — otrreiz nelieto
+            continue
         body = _body(d, courses, cfg, now)
         h = hashlib.sha1(json.dumps(body, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
         current[eid] = {"due": d.due.isoformat(), "hash": h}
-        if synced.get(eid, {}).get("hash") == h:
-            continue
-        try:
+        if existing.get(eid, {}).get("hash") == h:
+            continue  # nav mainījies
+        body = {**body, "extendedProperties": {"private": {"h": h}}}
+        if eid in existing:
             _execute(svc.events().update(calendarId=cid, eventId=eid, body=body))
-        except HttpError as e:
-            if e.resp.status != 404:
-                raise
-            _execute(svc.events().insert(calendarId=cid, body={**body, "id": eid}))
+        else:
+            try:
+                _execute(svc.events().insert(calendarId=cid, body={**body, "id": eid}))
+            except HttpError as e:
+                if e.resp.status != 409:  # agrāk izdzēsts notikums ar to pašu ID — atjauno
+                    raise
+                _execute(svc.events().update(calendarId=cid, eventId=eid, body=body))
         changed += 1
-    # Nākotnes notikumi, kas vairs neeksistē (piem., pasniedzējs izdzēsa) — dzēš
-    for eid, meta in list(synced.items()):
+    # Nākotnes notikumi, kuru vairs nav (laiks mainījās vai pasniedzējs izdzēsa) — dzēš; pagātnes paliek
+    for eid, meta in existing.items():
         if eid in current:
             continue
         try:
-            due = datetime.fromisoformat(meta.get("due"))
-        except (TypeError, ValueError):
-            due = now
-        if due > now:
+            start = datetime.fromisoformat(meta["start"].replace("Z", "+00:00"))
+            if start.tzinfo is None:
+                start = start.replace(tzinfo=now.tzinfo)
+        except (KeyError, AttributeError, TypeError, ValueError):
+            continue
+        if start > now:
             try:
-                svc.events().delete(calendarId=cid, eventId=eid).execute()
+                _execute(svc.events().delete(calendarId=cid, eventId=eid))
                 changed += 1
             except HttpError as e:
                 if e.resp.status not in (404, 410):
                     log.warning("Neizdevās dzēst %s: %s", eid, e)
-        synced.pop(eid, None)
-    synced.update(current)
+    state.data["gcal_events"] = current
     return changed
 
