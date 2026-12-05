@@ -97,7 +97,7 @@ def test_full_flow(client, monkeypatch):
     r = client.post("/confirm", data={"program": "rmce0", "group": "3. grupa", "csrf": csrf}, follow_redirects=False)
     assert r.status_code == 303
     dash = client.get("/")
-    assert "Sinhronizēt tagad" in dash.text and "RMCE0" in dash.text
+    assert "Sinhronizēt tagad" in dash.text and "E-studiju dati" in dash.text
 
     with SessionLocal() as db:
         u = db.query(User).filter_by(google_sub="g-1").one()

@@ -119,7 +119,7 @@ input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; m
 
 /* kartes, formas */
 .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-l); padding: 20px 24px; margin-bottom: 16px; }
-.panel h4 { font: 500 16px/1.3 var(--font); margin: 0 0 4px; }
+.panel h4 { font: 500 16px/1.3 var(--font); margin: 0 0 8px; }
 .panel > .note { margin: 0 0 16px; }
 .panel table td:first-child { color: var(--text-2); width: 160px; }
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px 20px; }
@@ -207,7 +207,6 @@ button.title:hover { text-decoration: underline; text-underline-offset: 3px; }
 .citem small { color: var(--text-2); }
 .cevent { font-weight: 500; }
 .dl .consult-link { color: var(--bad); }
-.savebar { position: sticky; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); padding: 12px 0; display: flex; gap: 12px; align-items: center; margin-top: 8px; }
 .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; }
 .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .pill.ok { color: var(--ok); } .pill.bad { color: var(--bad); } .pill.warn { color: var(--warn); }
@@ -273,11 +272,47 @@ footer a, footer button.link { color: var(--muted); font-size: 13px; }
 .ms-foot .grow { flex: 1; }
 .ms-done h3 { margin: 16px 0 8px; }
 .ms-live-frame { display: block; width: 100%; height: min(900px, 72vh); border: 1px solid var(--line); border-radius: var(--r-m); background: #000; }
-.rem-list { display: grid; gap: 8px; margin-bottom: 8px; }
-.rem-row { display: flex; align-items: center; gap: 6px; }
-.field .rem-row input { width: 4.5em; height: 32px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--bg); color: var(--text); text-align: right; }
-.rem-row span { color: var(--text-2); font-size: 13px; }
-.rem-row .rem-x { margin-left: 4px; }
+/* iestatījumu rindas: teksts kreisi, vadīkla labi */
+.opt-list { display: grid; margin-top: 8px; }
+.opt { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 14px 0; border-top: 1px solid var(--line); cursor: default; }
+.opt:first-child { border-top: 0; padding-top: 4px; }
+label.opt { cursor: pointer; }
+.opt b { font-weight: 500; font-size: 14px; }
+.opt .hint { margin-top: 2px; max-width: 62ch; }
+.opt select { height: 36px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r-m); background: var(--bg); color: var(--text); min-width: 230px; }
+.opt-col { flex-direction: column; align-items: stretch; gap: 8px; }
+.opt-col textarea { min-height: 64px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-m); background: var(--bg); color: var(--text); resize: vertical; }
+.switch { position: relative; flex: none; width: 40px; height: 24px; }
+.switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.switch i { position: absolute; inset: 0; border-radius: 12px; background: var(--line-strong); transition: background 150ms var(--ease); pointer-events: none; }
+.switch i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform 150ms var(--ease); }
+.switch input:checked + i { background: var(--accent); }
+.switch input:checked + i::after { transform: translateX(16px); }
+.switch input:disabled + i { opacity: .4; }
+.switch input:focus-visible + i { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Google bloks */
+.gsub { padding: 16px 0; border-top: 1px solid var(--line); }
+.gsub:first-of-type { border-top: 0; padding-top: 8px; }
+.gsub .opt { border: 0; padding: 0 0 12px; }
+.gsub .row { margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.gacct { border-top: 1px solid var(--line); padding-top: 12px; }
+.acct-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+/* atgādinājumi */
+.rem-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; min-height: 36px; }
+.rem-chip { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 4px 0 14px; border-radius: 18px;
+  background: var(--raised); border: 1px solid var(--line); font-size: 14px; font-weight: 500; }
+.rem-chip small { color: var(--text-2); font-weight: 400; }
+.rem-chip button { width: 28px; height: 28px; border: 0; border-radius: 50%; background: none; color: var(--text-2); cursor: pointer; font-size: 16px; line-height: 1; }
+.rem-chip button:hover { background: var(--line-strong); color: var(--text); }
+.rem-empty { color: var(--muted); font-size: 14px; align-self: center; }
+.rem-add, .rem-custom { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 14px; }
+.chip-btn { height: 30px; padding: 0 12px; border-radius: 15px; border: 1px dashed var(--line-strong); background: none; color: var(--text); font-size: 13px; cursor: pointer; }
+.chip-btn:hover { background: var(--raised); border-style: solid; }
+.chip-btn:disabled { opacity: .35; cursor: default; background: none; border-style: dashed; }
+.rem-custom input, .rem-custom select { height: 32px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--bg); color: var(--text); }
+.rem-custom input { width: 5em; text-align: right; }
+@media (max-width: 760px) { div.opt { flex-direction: column; align-items: stretch; gap: 8px; } .opt { gap: 16px; } .opt select { min-width: 0; } }
 .cal-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; align-items: center; }
 details.ics-more { margin: 4px 0 16px; }
 details.ics-more summary { cursor: pointer; color: var(--text-2); font-size: 14px; }
@@ -389,73 +424,59 @@ details.ics-more summary { cursor: pointer; color: var(--text-2); font-size: 14p
     <section data-panel="iestatijumi" hidden>
       <div class="panel" id="account"></div>
       <form id="cfg-form" autocomplete="off">
+        <div class="panel" id="web-google"></div>
+
         <div class="panel">
-          <h4>Par tevi</h4>
-          <p class="note">Vienā kursā bieži ir vairāku programmu un grupu uzdevumi. Tiek rādīts tikai tas, kas attiecas uz tevi.</p>
-          <div class="form-grid">
-            <div class="field"><label for="f-email">RTU e-pasts</label>
-              <input type="email" id="f-email" name="email" placeholder="vards.uzvards@edu.rtu.lv">
-              <div class="hint">Ar to sākas RTU pieteikšanās. Paroli lapa nesaglabā.</div></div>
-            <div class="field"><label for="f-program">Studiju programma</label>
-              <input type="text" id="f-program" name="program" placeholder="RMCE0"></div>
-            <div class="field"><label for="f-group">Grupa</label>
-              <input type="text" id="f-group" name="group" placeholder="3"></div>
-            <div class="field"><label for="f-other">Citu grupu materiāli</label>
+          <h4>E-studiju dati</h4>
+          <div class="opt-list">
+            <div class="opt">
+              <div><b>Citu grupu materiāli</b><div class="hint">Kursos bieži ir arī citu programmu un grupu uzdevumi.</div></div>
               <select id="f-other" name="other_groups">
-                <option value="skip">Nelejupielādēt, tikai uzskaitīt</option>
-                <option value="folder">Likt mapē "_Citām grupām"</option>
-                <option value="keep">Neatlasīt, rādīt visu</option>
-              </select></div>
-            <div class="field wide"><label for="f-extra">Papildu kursi</label>
+                <option value="skip">Nelādēt, tikai uzskaitīt</option>
+                <option value="folder">Lādēt mapē “_Citām grupām”</option>
+                <option value="keep">Lādēt un rādīt visu</option>
+              </select>
+            </div>
+            <label class="opt">
+              <div><b>Datumi no paziņojumiem</b><div class="hint">Termiņi, kas atrasti paziņojumu tekstā (pārbaudi avotu). Rāda termiņu sarakstā un kalendārā.</div></div>
+              <span class="switch"><input type="checkbox" name="include_text_dates" id="f-text"><i></i></span>
+            </label>
+            <label class="opt">
+              <div><b>Glabāt visus failus serverī</b><div class="hint">Ne tikai atzīmētos — tad Claude var izlasīt visus kursu failus.</div></div>
+              <span class="switch"><input type="checkbox" name="download_all" id="f-all"><i></i></span>
+            </label>
+            <div class="opt opt-col">
+              <div><b>Papildu kursi</b><div class="hint">Kursi, kuros neesi pierakstīts, bet vari atvērt (piem. fizikas laboratorijas darbi). Kursa saite, viena katrā rindā; saglabājas pati.</div></div>
               <textarea id="f-extra" name="extra_courses" placeholder="https://estudijas.rtu.lv/course/view.php?id=1234"></textarea>
-              <div class="hint">Kursi, kuros neesi pierakstīts, bet vari atvērt (piem. fizikas laboratorijas darbi). Ielīmē kursa sākumlapas saiti, viena katrā rindā. Tie tiks nolasīti nākamajā sinhronizācijā.</div></div>
+            </div>
           </div>
         </div>
 
         <div class="panel">
-          <h4><span>Faili</span></h4>
-          <p class="note">Lapa dokumentus automātiski nelejupielādē: cilnē Faili redzams viss, kas ir estudijās, un serveris ielādē tikai tos, ko atzīmē.</p>
-          <div class="form-grid">
-            <div class="field"><label for="f-max">Maksimālais faila izmērs, MB</label>
-              <input type="number" id="f-max" name="download_max_mb" min="1"></div>
-            <div class="field"><label for="f-excl">Izslēgtie kursi</label>
-              <textarea id="f-excl" name="exclude_courses" placeholder="Viens nosaukums vai tā daļa katrā rindā"></textarea></div>
+          <h4>Atgādinājumi pirms termiņa</h4>
+          <div class="rem-list" id="rem-list"></div>
+          <div class="rem-add">
+            <span class="muted">Pievienot:</span>
+            <button class="chip-btn" type="button" data-add="15">15 min</button>
+            <button class="chip-btn" type="button" data-add="60">1 h</button>
+            <button class="chip-btn" type="button" data-add="180">3 h</button>
+            <button class="chip-btn" type="button" data-add="1440">1 diena</button>
+            <button class="chip-btn" type="button" data-add="2880">2 dienas</button>
+            <button class="chip-btn" type="button" data-add="10080">1 nedēļa</button>
           </div>
+          <div class="rem-custom">
+            <input type="number" id="rem-n" min="1" value="30" inputmode="numeric" aria-label="Skaits">
+            <select id="rem-unit" aria-label="Vienība">
+              <option value="1">minūtes</option><option value="60">stundas</option><option value="1440" selected>dienas</option>
+            </select>
+            <span class="muted">pirms</span>
+            <button class="btn ghost small" type="button" id="rem-add">Pievienot</button>
+          </div>
+          <div class="hint">Google kalendārā tiek likti tuvākie 5 (Google ierobežojums), līdz 28 dienām.</div>
         </div>
-
-        <div class="panel" id="web-drive"></div>
 
         <div class="panel" id="web-claude"></div>
 
-
-        <div class="panel">
-          <h4>Kalendārs</h4>
-          <div id="web-cal"></div>
-          <div class="form-grid">
-            <div>
-              <label class="toggle"><input type="checkbox" name="include_text_dates" id="f-text"> <span>Datumi no paziņojumiem</span></label>
-              <div class="hint">Termiņi, kas atrasti paziņojumu tekstā (pārbaudi avotu). Rāda gan termiņu sarakstā, gan kalendārā.</div>
-            </div>
-            <div class="field"><label>Atgādinājumi pirms termiņa</label>
-              <div class="rem-list" id="rem-list"></div>
-              <button class="btn ghost small" type="button" id="rem-add">+ Pievienot atgādinājumu</button>
-              <div class="hint">Dienas, stundas, minūtes pirms termiņa. Google kalendārā tiek likti tuvākie 5 (Google ierobežojums), līdz 28 dienām.</div></div>
-          </div>
-        </div>
-
-        <div class="panel">
-          <h4><span>Termiņi</span></h4>
-          <p class="note">Serveris pats nesinhronizē — spied “Sinhronizēt tagad”, kad gribi atjaunot datus.</p>
-          <div class="form-grid">
-            <div class="field"><label for="f-look">Termiņi uz priekšu, dienas</label>
-              <input type="number" id="f-look" name="lookahead_days" min="7"></div>
-          </div>
-        </div>
-
-        <div class="savebar">
-          <button class="btn primary" type="submit">Saglabāt iestatījumus</button>
-          <span class="muted" id="save-state"></span>
-        </div>
       </form>
     </section>
 
@@ -480,6 +501,7 @@ details.ics-more summary { cursor: pointer; color: var(--text-2); font-size: 14p
     <span id="ver"></span>
     <a class="link" href="/privacy">Privātums</a>
     <button class="link" type="button" id="btn-logout">Iziet</button>
+    <button class="link" type="button" id="btn-delete">Dzēst kontu</button>
     <button class="link" type="button" id="theme">Mainīt tēmu</button>
   </footer>
 </div>
@@ -1142,36 +1164,49 @@ async function loadConfig() {
   ui.showText = v.include_text_dates !== false;
   if (!VIEW.filter) $("#st-filter").textContent = v.program ? `${v.program}, ${v.group || "?"}. gr.` : "nav norādīta";
 }
-/* atgādinājumi: rindas DD HH Min ↔ minūšu saraksts */
-function remRow(min = 0) {
-  const d = Math.floor(min / 1440), h = Math.floor((min % 1440) / 60), m = min % 60;
-  const num = (v, max, label) => el("input", { type: "number", min: "0", max: String(max), value: String(v), inputmode: "numeric", "aria-label": label,
-    onchange: () => saveConfig() });
-  return el("div", { class: "rem-row" }, num(d, 28, "dienas"), el("span", { text: "d" }), num(h, 23, "stundas"), el("span", { text: "h" }),
-    num(m, 59, "minūtes"), el("span", { text: "min" }),
-    el("button", { class: "btn ghost small rem-x", type: "button", onclick: e => { e.target.closest(".rem-row").remove(); saveConfig(); } }, "Noņemt"));
+/* atgādinājumi: čipi ar minūtēm data-min */
+const REM_MAX = 40320;
+function lvPlural(n, one, many) { return `${n} ${n % 10 === 1 && n % 100 !== 11 ? one : many}`; }
+function remLabel(min) {
+  if (min === 0) return "termiņa brīdī";
+  if (min % 10080 === 0) return lvPlural(min / 10080, "nedēļa", "nedēļas");
+  const d = Math.floor(min / 1440), h = Math.floor((min % 1440) / 60), m = min % 60, parts = [];
+  if (d) parts.push(lvPlural(d, "diena", "dienas"));
+  if (h) parts.push(lvPlural(h, "stunda", "stundas"));
+  if (m) parts.push(`${m} min`);
+  return parts.join(" ");
 }
-function renderReminders(list) { const b = $("#rem-list"); if (b) b.replaceChildren(...[...list].sort((a, b) => b - a).map(remRow)); }
-function remValues() {
-  return $$("#rem-list .rem-row").map(r => { const [d, h, m] = $$("input", r).map(i => Math.max(0, parseInt(i.value || "0", 10) || 0));
-    return d * 1440 + Math.min(h, 23) * 60 + Math.min(m, 59); }).filter(x => x >= 0 && x <= 40320);
+function remValues() { return $$("#rem-list .rem-chip").map(c => Number(c.dataset.min)); }
+function renderReminders(list) {
+  const b = $("#rem-list"); if (!b) return;
+  const vals = [...new Set(list)].filter(x => x >= 0 && x <= REM_MAX).sort((a, b) => b - a);
+  b.replaceChildren(...(vals.length ? vals.map(min => el("span", { class: "rem-chip", "data-min": String(min) },
+    remLabel(min), el("small", { text: min ? "pirms" : "" }),
+    el("button", { type: "button", "aria-label": `Noņemt atgādinājumu ${remLabel(min)}`, onclick: () => { renderReminders(remValues().filter(x => x !== min)); saveConfig(); } }, "×")))
+    : [el("span", { class: "rem-empty", text: "Nav atgādinājumu" })]));
+  $$(".rem-add [data-add]").forEach(btn => btn.disabled = vals.includes(Number(btn.dataset.add)));
+}
+function addReminder(min) {
+  if (!(min >= 0 && min <= REM_MAX)) { toast("Atgādinājums var būt līdz 28 dienām pirms termiņa", true); return; }
+  const cur = remValues();
+  if (cur.includes(min)) return;
+  renderReminders([...cur, min]); saveConfig();
 }
 function formValues() {
   const f = $("#cfg-form"), out = {};
   for (const inp of $$("[name]", f)) out[inp.name] = inp.type === "checkbox" ? inp.checked
     : inp.type === "number" ? Number(inp.value) : inp.value;
   out.reminders_minutes = [...new Set(remValues())];
-  for (const k of ["exclude_courses", "extra_courses"]) out[k] = out[k].split("\n").map(s => s.trim()).filter(Boolean);
+  out.extra_courses = (out.extra_courses || "").split("\n").map(s => s.trim()).filter(Boolean);
   return out;
 }
 async function saveConfig(e) {
   e && e.preventDefault();
   try {
     CONFIG = await post("/api/config", formValues());
-    $("#save-state").textContent = "Saglabāts";
-    setTimeout(() => $("#save-state").textContent = "", 3000);
     loadView();
-  } catch (err) { toast(err.message, true); }
+    return true;
+  } catch (err) { toast(err.message, true); return false; }
 }
 /* ---------- konts ---------- */
 /* ---------- web lapa: konts, Drive, kalendārs ---------- */
@@ -1185,65 +1220,71 @@ async function copyText(text) {
   try { await navigator.clipboard.writeText(text); toast("Nokopēts"); }
   catch (e) { toast("Nokopē saiti pats (iezīmē un Ctrl+C)", true); }
 }
+function acctTable(user, ok, okText, since) {
+  const days = since ? Math.max(0, Math.round((Date.now() - new Date(since)) / 86400000)) : null;
+  return el("table", {}, el("tbody", {},
+    el("tr", {}, el("td", { text: "Lietotājs" }), el("td", { text: user || "—" })),
+    el("tr", {}, el("td", { text: "Statuss" }), el("td", {}, el("span", { class: ok ? "pill ok" : "pill warn", text: okText }))),
+    el("tr", {}, el("td", { text: "Pieteicies" }), el("td", { text: since ? `${fmtDate(since)} (pirms ${days} d.)` : "—" }))));
+}
 function renderAccount() {
   const a = STATUS.auth || {}, box = $("#account"); if (!box) return;
   const kids = [el("h4", { text: "RTU konts" })];
-  if (a.mode) {
-    const days = a.obtained ? Math.round((Date.now() - new Date(a.obtained)) / 86400000) : null;
-    kids.push(el("table", {}, el("tbody", {},
-      el("tr", {}, el("td", { text: "Lietotājs" }), el("td", { text: a.fullname || VIEW.user || "—" })),
-      el("tr", {}, el("td", { text: "Statuss" }), el("td", {}, el("span", { class: "pill ok", text: "pieslēgts" }))),
-      el("tr", {}, el("td", { text: "Pieteicies" }), el("td", { text: a.obtained ? `${fmtDate(a.obtained)} (pirms ${days} d.)` : "—" })))));
-  } else if (a.expired) {
-    kids.push(el("p", {}, el("span", { class: "pill warn", text: "piekļuve beigusies" })),
-      el("p", { class: "note", text: STATUS.last_error || "Microsoft prasa pieteikties no jauna." }));
+  const rtuUser = STATUS.rtu_email || (CONFIG && CONFIG.values.email) || a.fullname || "";
+  if (a.mode || a.expired) {
+    kids.push(acctTable(rtuUser, !!a.mode, a.mode ? "pieslēgts" : "piekļuve beigusies", a.obtained));
+    if (a.expired) kids.push(el("p", { class: "note", text: STATUS.last_error || "Microsoft prasa pieteikties vēlreiz." }));
   } else {
     kids.push(el("p", { class: "note", text: "Nav pieslēgts. Piesakies ar RTU e-pastu, paroli un Authenticator apstiprinājumu — tieši šeit, arī no telefona." }));
   }
-  kids.push(el("div", { class: "row" },
-    el("button", { class: a.mode ? "btn" : "btn primary", type: "button", onclick: openMsLogin }, a.mode ? "Pieteikties no jauna" : "Pieteikties ar RTU kontu"),
+  kids.push(el("div", { class: "acct-actions" },
+    a.mode ? null : el("button", { class: "btn primary", type: "button", onclick: openMsLogin }, "Pieteikties ar RTU kontu"),
     a.mode || a.expired ? el("button", { class: "btn danger small", type: "button", onclick: async () => {
       if (!confirm("Izdzēst e-studiju sesiju no servera? Termiņi un faili paliek, bet sinhronizācija apstāsies.")) return;
       try { await post("/api/logout"); toast("E-studiju sesija izdzēsta no servera"); loadStatus(); } catch (e) { toast(e.message, true); }
     } }, "Aizmirst piekļuvi") : null),
-    el("p", { class: "note", text: "Parole tiek ierakstīta Microsoft pieteikšanās logā servera pārlūkā un uzreiz aizmirsta: to neglabā ne lapa, ne serveris. Paliek tikai e-studiju sesija (šifrēta), ko vari izdzēst jebkurā brīdī." }));
-
-  kids.push(el("h4", { text: "Lapas konts", style: "margin-top:24px" }),
-    el("p", { class: "note", text: `Pieteicies ar Google: ${STATUS.account ? STATUS.account.email : ""}` }),
-    el("div", { class: "row" },
-      el("button", { class: "btn ghost small", type: "button", onclick: () => postForm("/logout") }, "Iziet"),
-      el("button", { class: "btn danger small", type: "button", onclick: () => {
-        const v = prompt("Tiks dzēsti visi tavi dati serverī (termiņi, ielādētie faili, sesija). Ieraksti “dzēst”, lai apstiprinātu.");
-        if (v && v.trim().toLowerCase() === "dzēst") postForm("/settings/delete", { confirm: "dzēst" });
-      } }, "Dzēst kontu")));
+    el("p", { class: "hint", text: "Paroli neglabā ne lapa, ne serveris — tikai šifrētu e-studiju sesiju, ko vari izdzēst jebkurā brīdī." }));
   box.replaceChildren(...kids);
 }
 const GCAL_HOME = "https://calendar.google.com/calendar/r";
-function googleBtn(label = "Pieslēgt Google") {
-  return el("button", { class: "btn small", type: "button", onclick: () => postForm("/settings/google/connect") }, label);
+function googleBtn(label = "Pieslēgt Google", primary = false) {
+  return el("button", { class: primary ? "btn primary" : "btn small", type: "button", onclick: () => postForm("/settings/google/connect") }, label);
+}
+function optSwitch(name, title, hint, checked, disabled, onchange) {
+  return el("label", { class: "opt" },
+    el("div", {}, el("b", { text: title }), el("div", { class: "hint", text: hint })),
+    el("span", { class: "switch" }, el("input", { type: "checkbox", name, checked, disabled, onchange }), el("i")));
 }
 function renderWebPanels() {
-  const d = STATUS.drive || {}, g = STATUS.gcal || {}, box = $("#web-drive");
+  const d = STATUS.drive || {}, g = STATUS.gcal || {}, go = STATUS.google || {}, box = $("#web-google");
   if (box) {
-    box.replaceChildren(el("h4", { text: "Google Drive" }),
-      el("p", { class: "note", text: "Tavā Drive ir mape “RTU estudijas” ar kursu apakšmapēm un kopsavilkumiem (termiņi, paziņojumi). Dokumenti tur nonāk tikai tie, ko atzīmē un spied “Likt Drive” (vai palūdz Claude), tātad Drive nepiepildās. Lapa redz tikai pašas izveidotās mapes un failus." }),
-      el("label", { class: "toggle" }, el("input", { type: "checkbox", name: "drive_enabled", checked: !!d.enabled, disabled: !d.connected,
-        onchange: () => saveConfig().then(loadStatus) }), el("span", { text: "Likt failus Google Drive" })),
-      el("div", { class: "row" },
-        d.connected ? el("span", { class: "pill ok", text: "Drive pieslēgts" }) : el("span", { class: "pill warn", text: "nav pieslēgts" }),
-        d.connected ? el("a", { class: "btn ghost small", href: d.folder_url || "https://drive.google.com/drive/my-drive", target: "_blank", rel: "noopener" }, "Atvērt Drive mapi")
-          : googleBtn("Pieslēgt Google"),
-        STATUS.google && STATUS.google.connected ? el("button", { class: "btn ghost small", type: "button",
-          onclick: () => { if (confirm("Atvienot Google (Drive un kalendāru)?")) postForm("/settings/google/disconnect"); } }, "Atvienot Google") : null));
+    const reload = () => saveConfig().then(loadStatus);
+    box.replaceChildren(el("h4", { text: "Google" }),
+      el("div", { class: "gsub" },
+        optSwitch("drive_enabled", "Google Drive", "Mape “RTU estudijas” ar kursu apakšmapēm. Tur nonāk tikai faili, ko atzīmē un spied “Likt Drive”.",
+          !!d.enabled, !d.connected, reload),
+        el("div", { class: "row" },
+          el("a", { class: "btn small", href: d.folder_url || "https://drive.google.com/drive/my-drive", target: "_blank", rel: "noopener" }, "Atvērt Drive mapi"))),
+      el("div", { class: "gsub" },
+        optSwitch("gcal_enabled", "Google Calendar", "Termiņi kalendārā “RTU estudijas” pēc katras sinhronizācijas: iesniegtie zaļi, nokavētie sarkani.",
+          !!g.enabled, !g.connected, reload),
+        el("div", { class: "row" },
+          el("a", { class: "btn small", href: GCAL_HOME, target: "_blank", rel: "noopener" }, "Atvērt kalendāru"),
+          STATUS.ics_url ? el("a", { class: "btn ghost small", href: STATUS.ics_download || STATUS.ics_url, download: "termini.ics" }, "Lejupielādēt .ics") : null)),
+      el("div", { class: "gacct" },
+        go.connected ? acctTable(go.email, true, "pieslēgts", go.linked)
+          : el("p", { class: "note", text: "Nav pieslēgts. Pieslēdz Google, lai termiņi nonāktu kalendārā un atzīmētie faili — Drive." }),
+        el("div", { class: "acct-actions" },
+          go.connected ? el("button", { class: "btn danger small", type: "button",
+            onclick: () => { if (confirm("Aizmirst Google piekļuvi (Drive un kalendārs)? Pēc tam vari pieslēgt no jauna.")) postForm("/settings/google/disconnect"); } }, "Aizmirst piekļuvi")
+            : googleBtn("Pieslēgt Google", true))));
   }
   const cl = $("#web-claude");
   if (cl && STATUS.claude_url) {
     const wasOpen = !!(cl.querySelector("details") || {}).open;
     const inp = el("input", { readonly: true, value: STATUS.claude_url, "aria-label": "Claude savienotāja saite", onfocus: e => e.target.select() });
     cl.replaceChildren(el("h4", { text: "Claude" }),
-      el("p", { class: "note", text: "Pievieno šo lapu Claude kā savienotāju, un Claude varēs izlasīt tavus termiņus, jaunumus un visus kursu failus no servera (piem., “uztaisi kopsavilkumu par fizikas lekcijām”), kā arī pēc tava lūguma ielikt failus Drive." }),
-      el("label", { class: "toggle" }, el("input", { type: "checkbox", name: "download_all", checked: !!STATUS.download_all,
-        onchange: () => saveConfig().then(loadStatus) }), el("span", { text: "Glabāt visus failus serverī (ne tikai atzīmētos)" })),
+      el("p", { class: "note", text: "Pievieno šo lapu Claude kā savienotāju, un Claude varēs izlasīt tavus termiņus, jaunumus un kursu failus no servera (piem., “uztaisi kopsavilkumu par fizikas lekcijām”), kā arī pēc tava lūguma ielikt failus Drive." }),
       el("div", { class: "copyrow" }, inp, el("button", { class: "btn small", type: "button", onclick: () => copyText(STATUS.claude_url) }, "Kopēt")),
       el("details", { class: "ics-more", open: wasOpen }, el("summary", { text: "Kā pievienot" }),
         el("ol", { class: "note" },
@@ -1253,26 +1294,6 @@ function renderWebPanels() {
         el("p", { class: "hint", text: "Saite ir slepena: kas to zina, redz tavus failus." }),
         el("button", { class: "btn ghost small", type: "button", onclick: () => {
           if (confirm("Nomainīt saiti? Vecā pārstās strādāt.")) postForm("/settings/claude/reset"); } }, "Nomainīt saiti")));
-  }
-  const cal = $("#web-cal");
-  if (cal && STATUS.ics_url) {
-    const wasOpen = !!(cal.querySelector("details") || {}).open;
-    const inp = el("input", { readonly: true, value: STATUS.ics_url, "aria-label": "Kalendāra saite", onfocus: e => e.target.select() });
-    cal.replaceChildren(
-      el("p", { class: "note", text: g.connected
-        ? "Termiņi tiek likti tavā Google kalendārā “RTU estudijas” pēc katras sinhronizācijas: iesniegtie zaļi, nokavētie sarkani."
-        : "Pieslēdz Google, un termiņi pēc katras sinhronizācijas paši parādīsies tavā Google kalendārā “RTU estudijas”." }),
-      el("label", { class: "toggle" }, el("input", { type: "checkbox", name: "gcal_enabled", checked: !!g.enabled, disabled: !g.connected,
-        onchange: () => saveConfig().then(loadStatus) }), el("span", { text: "Likt termiņus Google Calendar" })),
-      el("div", { class: "cal-links" },
-        g.connected ? el("span", { class: "pill ok", text: "Google Calendar pieslēgts" }) : googleBtn("Pieslēgt Google Calendar"),
-        el("a", { class: "btn small", href: GCAL_HOME, target: "_blank", rel: "noopener" }, "Atvērt kalendāru"),
-        el("a", { class: "btn ghost small", href: STATUS.ics_download || STATUS.ics_url, download: "termini.ics" }, "Lejupielādēt .ics")),
-      el("details", { class: "ics-more", open: wasOpen }, el("summary", { text: "Cits kalendārs (Outlook, Apple): abonēšanas saite" }),
-        el("div", { class: "copyrow" }, inp, el("button", { class: "btn small", type: "button", onclick: () => copyText(STATUS.ics_url) }, "Kopēt")),
-        el("p", { class: "hint", text: "Saite ir slepena: kas to zina, redz tavus termiņus." }),
-        el("button", { class: "btn ghost small", type: "button", onclick: () => {
-          if (confirm("Nomainīt saiti? Vecā pārstās strādāt.")) postForm("/settings/ics/reset"); } }, "Nomainīt saiti")));
   }
 }
 
@@ -1418,7 +1439,12 @@ function renderMs(st) {
     el("button", { class: "btn ghost small", type: "button", onclick: () => { msInput({ a: "cancel" }); $("#msdlg").close(); } }, "Atcelt")));
   $("#ms-body").replaceChildren(...kids.flat().filter(Boolean));
 }
-$("#rem-add").addEventListener("click", () => { $("#rem-list").append(remRow(60)); saveConfig(); });
+$("#rem-add").addEventListener("click", () => addReminder(Math.round(Number($("#rem-n").value) * Number($("#rem-unit").value))));
+$("#rem-n").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("#rem-add").click(); } });
+$$(".rem-add [data-add]").forEach(b => b.addEventListener("click", () => addReminder(Number(b.dataset.add))));
+$("#f-other").addEventListener("change", () => saveConfig());
+$("#f-extra").addEventListener("change", () => saveConfig().then(ok => ok && toast("Papildu kursi saglabāti — tiks nolasīti nākamajā sinhronizācijā")));
+$("#f-all").addEventListener("change", () => saveConfig().then(loadStatus));
 $("#ms-close").addEventListener("click", () => $("#msdlg").close());
 $("#msdlg").addEventListener("close", () => { clearTimeout(msTimer); if (msActive) { msActive = false; post("/api/ms/input", { a: "cancel" }).catch(() => { }); } });
 $("#zip-selected")?.addEventListener("click", async () => {
@@ -1430,6 +1456,10 @@ $("#zip-selected")?.addEventListener("click", async () => {
   } catch (e) { toast(e.message, true); }
 });
 $("#btn-logout")?.addEventListener("click", () => postForm("/logout"));
+$("#btn-delete")?.addEventListener("click", () => {
+  const v = prompt("Tiks dzēsti visi tavi dati serverī (termiņi, ielādētie faili, sesija). Ieraksti “dzēst”, lai apstiprinātu.");
+  if (v && v.trim().toLowerCase() === "dzēst") postForm("/settings/delete", { confirm: "dzēst" });
+});
 
 /* ---------- darbi ---------- */
 async function runJob(name) {

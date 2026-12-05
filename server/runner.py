@@ -73,7 +73,8 @@ def build_config(user: User):
         my_groups=[str(g) for g in (user.extra_groups or [])],
         exclude_courses=list(user.exclude_courses or []), extra_courses=list(p["extra_courses"]),
         other_groups=p["other_groups"], only_categories=list(p["only_categories"]),
-        download_max_mb=float(p["download_max_mb"]), lookahead_days=int(p["lookahead_days"]),
+        # bez izmēra ierobežojuma (lejupielādē, ko lietotājs prasa) un termiņi tik tālu, cik e-studijās atrodams
+        download_max_mb=100_000.0, lookahead_days=730,
         include_text_dates=bool(p["include_text_dates"]), reminders_minutes=[int(x) for x in p["reminders_minutes"]],
         google_calendar_name="RTU estudijas",
         login_popup=False, google=False, drive_enabled=False, ics=True, auto_download=bool(p["download_all"]),
@@ -190,7 +191,7 @@ def moodle_auth(db: Session, user: User, cfg):
 def _login_expired(db: Session, user: User) -> None:
     link = user.moodle
     link.valid = False
-    user.last_error = ("E-studiju piekļuve beigusies. Iestatījumos spied “Pieteikties no jauna” "
+    user.last_error = ("E-studiju piekļuve beigusies. Iestatījumos spied “Pieteikties ar RTU kontu” "
                        "(pietiek ar telefonu, dators nav vajadzīgs).")
     user.last_sync = datetime.now(timezone.utc)
     db.commit()

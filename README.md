@@ -47,7 +47,7 @@ Uzstādīšana serverī: [DEPLOY.md](DEPLOY.md).
 ## Kalendārs
 
 - **Google Calendar**: *Iestatījumi → Pieslēgt Google Calendar*. Termiņi tiek likti atsevišķā kalendārā "RTU estudijas" un atjaunojas katrā sinhronizācijā.
-- **Cits kalendārs** (Outlook, Apple): *Iestatījumi → Kalendārs* ir slepena abonēšanas saite. Kas to zina, redz tavus termiņus; to var nomainīt.
+- **Cits kalendārs** (Outlook, Apple): *Iestatījumi → Google → Lejupielādēt .ics*.
 - Atgādinājumus pirms termiņa var iestatīt cik gribi (dienas, stundas, minūtes).
 
 ---
@@ -56,5 +56,5 @@ Uzstādīšana serverī: [DEPLOY.md](DEPLOY.md).
 
 - **Žurnāls**: cilne *Help*.
 - **"Sinhronizācija jau notiek"**: pagaidi, kamēr iepriekšējā beidzas.
-- **E-studiju piekļuve beigusies** (piemēram, nomainīta parole): augšā parādās **Pieteikties no jauna**. Pietiek ar telefonu.
+- **E-studiju piekļuve beigusies** (piemēram, nomainīta parole): iestatījumos spied **Pieteikties ar RTU kontu**. Pietiek ar telefonu.
 - **Google kļūdas**: lapa parāda, kas jādara.

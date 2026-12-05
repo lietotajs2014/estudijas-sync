@@ -5,7 +5,7 @@ Lapa seko līdzi **estudijas.rtu.lv** tavā vietā: savāc termiņus (MD, KD, te
 ## Sākums
 
 1. **Iestatījumi → Pieteikties ar RTU kontu.** Ievadi RTU e-pastu un paroli, tad apstiprini Microsoft Authenticator lietotnē (ievadi skaitli, ko rāda lapa).
-2. Lapa pati atpazīst tavu programmu un grupu. Pārbaudi tās sadaļā *Par tevi* un, ja vajag, izlabo.
+2. Lapa pati atpazīst tavu programmu un grupu (pārbaudi to pēc pirmās pieteikšanās).
 3. Pirmā sinhronizācija sākas uzreiz un aizņem dažas minūtes.
 
 Ja Microsoft parāda kaut ko neparedzētu (piemēram, prasa citu apstiprināšanas veidu), pieteikšanās logā spied **Rādīt Microsoft ekrānu**. Tad var uzspiest uz ekrāna un rakstīt, tāpat kā īstā pārlūkā.
@@ -34,4 +34,4 @@ Serveris pēc katras sinhronizācijas **lejupielādē visus failus** (to var izs
 
 ## Ja piekļuve beigusies
 
-Ja Microsoft sesija beigusies (piemēram, nomainīta parole), augšā parādās **Pieteikties no jauna**. Pietiek ar telefonu.
+Ja Microsoft sesija beigusies (piemēram, nomainīta parole), iestatījumos spied **Pieteikties ar RTU kontu**. Pietiek ar telefonu.
