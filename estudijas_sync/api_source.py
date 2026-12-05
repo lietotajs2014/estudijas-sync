@@ -54,6 +54,13 @@ class ApiSource:
                        c.get("viewurl") or f"{self.site}/course/view.php?id={c['id']}")
                 for c in res.get("courses", [])]
 
+    def course_by_id(self, cid: int) -> Course:
+        data = self.api.call("core_course_get_courses_by_field", field="id", value=cid)
+        c = (data.get("courses") or [None])[0]
+        if not c:
+            raise MoodleError(f"kurss {cid} nav atrasts vai nav pieejams")
+        return Course(cid, c.get("shortname", ""), c.get("fullname", ""), f"{self.site}/course/view.php?id={cid}")
+
     def collect(self, courses: list[Course], prog=None) -> CollectResult:
         prog = prog or NullProgress()
         res = CollectResult()

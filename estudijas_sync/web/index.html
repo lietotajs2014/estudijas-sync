@@ -123,6 +123,7 @@ input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; m
 .panel > .note { margin: 0 0 16px; }
 .panel table td:first-child { color: var(--text-2); width: 160px; }
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px 20px; }
+.form-grid .wide { grid-column: 1 / -1; }
 .field label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px; }
 .field input[type=text], .field input[type=email], .field input[type=number], .field input[type=search], .field select, .field textarea {
   width: 100%; height: 36px; border: 1px solid var(--line-strong); background: var(--bg); border-radius: var(--r-m); padding: 0 12px; }
@@ -405,6 +406,9 @@ details.ics-more summary { cursor: pointer; color: var(--text-2); font-size: 14p
                 <option value="folder">Likt mapē "_Citām grupām"</option>
                 <option value="keep">Neatlasīt, rādīt visu</option>
               </select></div>
+            <div class="field wide"><label for="f-extra">Papildu kursi</label>
+              <textarea id="f-extra" name="extra_courses" placeholder="https://estudijas.rtu.lv/course/view.php?id=1234"></textarea>
+              <div class="hint">Kursi, kuros neesi pierakstīts, bet vari atvērt (piem. fizikas laboratorijas darbi). Ielīmē kursa sākumlapas saiti, viena katrā rindā. Tie tiks nolasīti nākamajā sinhronizācijā.</div></div>
           </div>
         </div>
 
@@ -1157,7 +1161,7 @@ function formValues() {
   for (const inp of $$("[name]", f)) out[inp.name] = inp.type === "checkbox" ? inp.checked
     : inp.type === "number" ? Number(inp.value) : inp.value;
   out.reminders_minutes = [...new Set(remValues())];
-  out.exclude_courses = out.exclude_courses.split("\n").map(s => s.trim()).filter(Boolean);
+  for (const k of ["exclude_courses", "extra_courses"]) out[k] = out[k].split("\n").map(s => s.trim()).filter(Boolean);
   return out;
 }
 async function saveConfig(e) {

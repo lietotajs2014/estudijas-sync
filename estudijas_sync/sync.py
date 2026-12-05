@@ -15,7 +15,7 @@ from .progress import NullProgress
 from .relevance import OTHER, Matcher
 from .outputs import course_dir_name, write_course_info, write_digest, write_ics
 from .textdates import find_text_deadlines
-from .util import sanitize
+from .util import course_id, sanitize
 
 log = logging.getLogger(__name__)
 
@@ -50,6 +50,28 @@ def filter_courses(courses: list[Course], cfg: Config) -> list[Course]:
         if any(re.search(rx, name, re.I) for rx in cfg.exclude_courses):
             continue
         out.append(c)
+    return out
+
+
+def add_extra_courses(src, courses: list[Course], cfg: Config, warnings: list[str]) -> list[Course]:
+    """Pievieno manuāli norādītos (piem. atvērtos) kursus, kuros lietotājs nav pierakstīts."""
+    have = {c.id for c in courses}
+    out = list(courses)
+    for link in cfg.extra_courses:
+        cid = course_id(link)
+        if cid is None:
+            warnings.append(f"Papildu kurss: nesaprotu saiti “{link}”")
+            continue
+        if cid in have:
+            continue
+        try:
+            out.append(src.course_by_id(cid))
+        except LoginRequired:
+            raise
+        except Exception as e:
+            log.info("Papildu kurss %s: %s", cid, e)
+            out.append(Course(cid, "", f"Kurss {cid}", f"{cfg.site}/course/view.php?id={cid}"))
+        have.add(cid)
     return out
 
 
@@ -282,9 +304,11 @@ def run_sync(cfg: Config, redownload: bool = False, no_calendar: bool = False, p
     with run_lock(cfg), make_source(cfg, interactive, prog, auth) as src:
         prog.note(f"Pieslēdzas estudijām ({src.name} režīms)…")
         info = src.site_info()
-        courses = filter_courses(src.courses(), cfg)
+        extra_warn: list[str] = []
+        courses = add_extra_courses(src, filter_courses(src.courses(), cfg), cfg, extra_warn)
         log.info("Kursi (%d): %s", len(courses), ", ".join(c.label for c in courses))
         result = src.collect(courses, prog)
+        result.warnings += extra_warn
         names: dict[int, str] = {}
         for c in courses:
             n = course_dir_name(c, cfg.course_folder_name)

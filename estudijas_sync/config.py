@@ -72,6 +72,7 @@ class Config:
     course_folder_name: str = "fullname"
     include_courses: list[str] = field(default_factory=list)
     exclude_courses: list[str] = field(default_factory=list)
+    extra_courses: list[str] = field(default_factory=list)   # atvērtie kursi, kuros neesi pierakstīts (saites/ID)
     program: str = ""
     group: str = ""
     other_groups: str = "skip"
@@ -193,6 +194,7 @@ def load_config(profile: str = "default", path: Path | None = None) -> Config:
         course_folder_name=raw.get("course_folder_name", "fullname"),
         include_courses=list(raw.get("include_courses", [])),
         exclude_courses=list(raw.get("exclude_courses", [])),
+        extra_courses=[str(x) for x in raw.get("extra_courses", [])],
         program=str(raw.get("program", "")).strip(),
         group=str(raw.get("group", "")).strip(),
         other_groups=str(raw.get("other_groups", "skip")).strip().lower(),

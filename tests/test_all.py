@@ -413,3 +413,26 @@ def test_gcal_ensure_calendar_reuses_existing(tmp_path):
     assert svc.inserted == 0 and st.data["gcal_calendar_id"] == "old"
     svc = Svc(404)  # kalendārs izdzēsts — veido jaunu
     assert gcal.ensure_calendar(svc, Cfg, st) == "new" and svc.inserted == 1
+
+
+def test_extra_courses():
+    from estudijas_sync.model import Course
+    from estudijas_sync.sync import add_extra_courses
+    from estudijas_sync.util import course_id
+    assert course_id("https://estudijas.rtu.lv/course/view.php?id=123") == 123
+    assert course_id("https://estudijas.rtu.lv/course/view.php?lang=lv&id=55#s") == 55
+    assert course_id(" 9 ") == 9 and course_id("https://estudijas.rtu.lv/mod/resource/view.php?id=5") is None
+
+    class Src:
+        def course_by_id(self, cid):
+            if cid == 2:
+                raise RuntimeError("nav pieejams")
+            return Course(cid, "LAB", "Fizikas laboratorijas darbi", f"u/{cid}")
+
+    cfg = load_config("t", Path(tempfile.mkdtemp()) / "c.toml")
+    cfg.extra_courses = ["https://estudijas.rtu.lv/course/view.php?id=1", "1", "2", "slikta saite", "5"]
+    warn = []
+    out = add_extra_courses(Src(), [Course(5, "M", "Mehānika", "u/5")], cfg, warn)
+    assert [c.id for c in out] == [5, 1, 2]
+    assert out[1].fullname == "Fizikas laboratorijas darbi" and out[2].fullname == "Kurss 2"
+    assert len(warn) == 1 and "slikta saite" in warn[0]

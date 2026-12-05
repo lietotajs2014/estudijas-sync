@@ -163,6 +163,15 @@ class WebSource:
                        c.get("viewurl") or f"{self.site}/course/view.php?id={c['id']}")
                 for c in data.get("courses", [])]
 
+    def course_by_id(self, cid: int) -> Course:
+        url = f"{self.site}/course/view.php?id={cid}"
+        soup = self.soup(url)
+        h = soup.select_one(".page-header-headings h1, #page-header h1, h1")
+        name = h.get_text(" ", strip=True) if h else ""
+        if not name and soup.title:
+            name = soup.title.get_text(strip=True).split("|")[0].replace("Kurss:", "").replace("Course:", "").strip()
+        return Course(cid, "", name or f"Kurss {cid}", url)
+
     def collect(self, courses: list[Course], prog=None) -> CollectResult:
         prog = prog or NullProgress()
         res = CollectResult()
