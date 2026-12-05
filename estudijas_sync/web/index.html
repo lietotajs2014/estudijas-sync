@@ -158,13 +158,7 @@ button.title { background: none; border: 0; padding: 0; font: inherit; font-weig
 button.title:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* faili */
-.where { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--card);
-  border: 1px solid var(--line); border-radius: var(--r-l); padding: 12px 16px; margin-bottom: 16px; }
-.where small { display: block; color: var(--muted); font-size: 12px; }
-.where b { font-weight: 500; overflow-wrap: anywhere; }
-.where .row { margin: 0; }
-#out-warn { display: block; color: var(--text-2); font-size: 13px; }
-.ffilters { display: grid; grid-template-columns: repeat(3, minmax(160px, 1fr)) minmax(200px, 2fr); gap: 12px; margin-bottom: 12px; }
+.ffilters { display: grid; grid-template-columns: repeat(2, minmax(160px, 1fr)) minmax(200px, 2fr); gap: 12px; margin-bottom: 12px; }
 .ffilters .field select, .ffilters .field input { background: var(--card); }
 .bulk { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--line-strong);
   position: sticky; top: 0; background: var(--bg); z-index: 2; }
@@ -390,30 +384,17 @@ details.ics-more summary { cursor: pointer; color: var(--text-2); font-size: 14p
 
     <!-- FAILI -->
     <section data-panel="faili" hidden>
-      <div class="where">
-        <div><small>Faili</small><b id="out-path">—</b><span id="out-warn"></span></div>
-        <div class="row">
-          <a class="btn ghost small" id="drive-link" target="_blank" rel="noopener" hidden>Atvērt Google Drive</a>
-        </div>
-      </div>
       <div class="ffilters">
         <div class="field"><label for="ff-course">Kurss</label><select id="ff-course"></select></div>
         <div class="field"><label for="ff-dl">Termiņš</label><select id="ff-dl"></select></div>
-        <div class="field"><label for="ff-status">Statuss</label>
-          <select id="ff-status">
-            <option value="open">Neizpildītie</option><option value="donetask">Izpildītie</option><option value="">Visi</option>
-            <option value="notdl">Nav lejupielādēti</option><option value="other">Citām grupām</option>
-          </select></div>
         <div class="field grow"><label for="ff-q">Meklēt</label><input id="ff-q" type="search" placeholder="Faila, tēmas vai sadaļas nosaukums"></div>
       </div>
-      <div class="filters" id="file-cats"></div>
       <div class="bulk" id="bulk">
         <label class="check"><input type="checkbox" id="sel-all"> Atzīmēt redzamos</label>
         <span class="muted" id="sel-count"></span>
         <span class="grow"></span>
         <button class="btn primary small" id="dl-selected" type="button" disabled>Lejupielādēt atzīmētos</button>
         <button class="btn ghost small" id="zip-selected" type="button" disabled>Saglabāt ZIP</button>
-        <button class="btn ghost small" id="sel-clear" type="button" disabled>Notīrīt</button>
       </div>
       <div id="files"></div>
     </section>
@@ -685,7 +666,6 @@ async function loadStatus() {
   $("#st-last").textContent = s.last_run ? ago(s.last_run) : "vēl nav";
   $("#st-last").title = s.last_run ? fmtDate(s.last_run) : "";
   $("#ver").textContent = `Versija ${s.version}${s.git_version ? `, ${s.git_version}` : ""}`;
-  $("#out-path").textContent = s.output_dir;
   const busy = !!s.job;
   $("#btn-sync").disabled = busy;
   $("#btn-sync").textContent = busy ? (s.job.name === "Sinhronizācija" ? "Sinhronizē…" : s.job.name + "…") : "Sinhronizēt tagad";
@@ -872,7 +852,7 @@ async function renderChanges() {
 /* ---------- faili ---------- */
 let FD = { files: [], output_dir: "" };
 const sel = new Set();
-const fui = { course: "", dl: "", status: "open", q: "", cats: new Set() };
+const fui = { course: "", dl: "", q: "" };
 /* katram failam — tā termiņš (uzdevuma pielikums vai tās pašas sadaļas fails); priekšroka tuvākajam gaidāmajam */
 function fileDeadlines() {
   const map = new Map(), now = new Date();
@@ -919,14 +899,6 @@ function relatedFiles(d) {
 }
 async function loadFiles() {
   try { FD = await api("/api/files"); } catch (e) { FD = { files: [], output_dir: "" }; }
-  $("#out-path").textContent = FD.output_dir || STATUS.output_dir || "—";
-  const dlLink = STATUS.drive && STATUS.drive.enabled ? "https://drive.google.com/drive/search?q=%22RTU%20estudijas%22" : "";
-  $("#out-warn").textContent = STATUS.download_all
-    ? "Visi faili tiek glabāti serverī (var atvērt šeit un tos redz Claude)." + (STATUS.drive && STATUS.drive.enabled
-      ? " Uz Google Drive: atzīmē vajadzīgos un spied “Likt Drive”." : "")
-    : "Netiek lejupielādēti automātiski. Atzīmē vajadzīgos un spied “Ielādēt atzīmētos”: tad tos var atvērt šeit"
-      + (STATUS.drive && STATUS.drive.enabled ? " un tie parādās tavā Google Drive mapē “RTU estudijas”." : " (vai ieslēdz Google Drive iestatījumos).");
-  $("#drive-link").hidden = !dlLink; if (dlLink) $("#drive-link").href = dlLink;
   buildFileFilters(); renderFiles();
   if (VIEW.generated) renderDeadlines();
 }
@@ -945,32 +917,15 @@ function buildFileFilters() {
     upcoming.length ? el("optgroup", { label: "Gaidāmie" }, upcoming.map(opt)) : null,
     past.length ? el("optgroup", { label: "Pagājušie" }, past.map(opt)) : null);
   ds.value = curd;
-  const cats = [...new Set(FD.files.map(f => f.category))].filter(Boolean).sort();
-  $("#file-cats").replaceChildren(
-    el("button", { class: "chip", type: "button", "aria-pressed": String(!fui.cats.size), onclick: () => { fui.cats.clear(); buildFileFilters(); renderFiles(); } }, "Visi tipi"),
-    ...cats.map(c => el("button", { class: "chip", type: "button", "aria-pressed": String(fui.cats.has(c)),
-      onclick: () => { fui.cats.has(c) ? fui.cats.delete(c) : fui.cats.add(c); buildFileFilters(); renderFiles(); } },
-      `${c} (${FD.files.filter(f => f.category === c && (!fui.course || String(f.course_id) === fui.course)).length})`)));
 }
 function visibleFiles() {
   const q = fui.q.toLowerCase();
   const dl = fui.dl ? [...(VIEW.deadlines || [])].find(d => d.uid === fui.dl) : null;
   const relKeys = dl ? new Set(relatedFiles(dl).map(f => f.key)) : null;
   const fdl = fileDeadlines();
-  const statusOk = f => {
-    const st = fileState(f), d = (fdl.get(f.key) || {}).d;
-    switch (fui.status) {
-      case "open": return st !== "other" && !(d && d.done);        // izpildīto uzdevumu faili paslēpti
-      case "donetask": return !!(d && d.done);
-      case "notdl": return ["notdl", "error"].includes(st);
-      case "missing": return st === "missing";
-      case "other": return st === "other";
-      default: return st !== "other";
-    }
-  };
   const rows = FD.files.filter(f =>
-    (!fui.course || String(f.course_id) === fui.course) && (!fui.cats.size || fui.cats.has(f.category))
-    && (!relKeys || relKeys.has(f.key)) && statusOk(f)
+    (!fui.course || String(f.course_id) === fui.course)
+    && (!relKeys || relKeys.has(f.key)) && fileState(f) !== "other"
     && (!q || `${f.filename} ${f.module} ${f.section}`.toLowerCase().includes(q)));
   // pa kursiem; kursā — vispirms tuvāko gaidāmo termiņu faili, tad pārējie (jaunākie augšā)
   return rows.sort((a, b) => {
@@ -1039,7 +994,7 @@ function renderFiles() {
 function updateBulk() {
   const vis = visibleFiles();
   $("#sel-count").textContent = sel.size ? `Atzīmēti ${sel.size}` : `${vis.length} faili`;
-  $("#dl-selected").disabled = !sel.size; $("#sel-clear").disabled = !sel.size;
+  $("#dl-selected").disabled = !sel.size;
   $("#dl-selected").textContent = STATUS.download_all && STATUS.drive && STATUS.drive.enabled ? "Likt Drive" : "Ielādēt atzīmētos";
   $("#zip-selected").disabled = !(FD.files || []).some(f => sel.has(f.key) && fileState(f) === "here");
   $("#sel-all").checked = vis.length > 0 && vis.every(f => sel.has(f.key));
@@ -1138,7 +1093,7 @@ function openDeadline(d) {
     cons && hasConsultInfo(cons) ? el("button", { class: overdueD ? "btn" : "btn ghost", type: "button", onclick: () => gotoConsult(d.course_id) }, "Konsultācijas") : null,
     d.url ? el("a", { class: "btn primary", href: d.url, target: "_blank", rel: "noopener" }, guess ? "Atvērt avotu estudijās" : "Atvērt estudijās") : null,
     course ? el("a", { class: "btn ghost", href: course.url, target: "_blank", rel: "noopener" }, "Atvērt kursu") : null,
-    files.length ? el("button", { class: "btn ghost", type: "button", onclick: () => { dlg.close(); fui.dl = d.uid; fui.course = ""; fui.status = ""; $("#ff-status").value = ""; fui.cats.clear(); showTab("faili"); } }, "Rādīt failos") : null));
+    files.length ? el("button", { class: "btn ghost", type: "button", onclick: () => { dlg.close(); fui.dl = d.uid; fui.course = ""; showTab("faili"); } }, "Rādīt failos") : null));
   $("#dlg-body").replaceChildren(...body.flat());
   dlg.showModal();
 }
@@ -1500,10 +1455,9 @@ $("#cq").addEventListener("change", () => renderConsult());
 $("#all-past").addEventListener("click", () => { ui.allPast = !ui.allPast; renderDeadlines(); });
 $("#dlg-close").addEventListener("click", () => $("#dlg").close());
 $("#dlg").addEventListener("click", e => { if (e.target.id === "dlg") $("#dlg").close(); });
-["course", "dl", "status"].forEach(k => $(`#ff-${k}`).addEventListener("change", e => { fui[k] = e.target.value; if (k === "course") buildFileFilters(); renderFiles(); }));
+["course", "dl"].forEach(k => $(`#ff-${k}`).addEventListener("change", e => { fui[k] = e.target.value; if (k === "course") buildFileFilters(); renderFiles(); }));
 $("#ff-q").addEventListener("input", e => { fui.q = e.target.value; renderFiles(); });
 $("#sel-all").addEventListener("change", e => { visibleFiles().forEach(f => e.target.checked ? sel.add(f.key) : sel.delete(f.key)); renderFiles(); });
-$("#sel-clear").addEventListener("click", () => { sel.clear(); renderFiles(); });
 $("#dl-selected").addEventListener("click", () => downloadKeys([...sel]));
 $("#f-text").addEventListener("change", e => { ui.showText = e.target.checked; renderDeadlines(); renderTimeline(); saveConfig(); });
 $("#cfg-form").addEventListener("submit", saveConfig);
