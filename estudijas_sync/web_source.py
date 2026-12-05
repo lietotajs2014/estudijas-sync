@@ -41,6 +41,56 @@ def _clean_name(el) -> str:
     return re.sub(r"\s+", " ", el.get_text(" ", strip=True)).strip()
 
 
+_DONE_RE = re.compile(r"pabeigt|iesniegt|novērtēt|finished|submitted|graded|complete", re.I)
+_PROGRESS_RE = re.compile(r"notiek|procesā|in progress|overdue|nokavēt", re.I)
+
+
+def _cell(el) -> str:
+    return re.sub(r"\s+", " ", el.get_text(" ", strip=True)).strip() if el else ""
+
+
+def quiz_attempts_status(soup: BeautifulSoup) -> str | None:
+    """Testa izpildes statuss no testa lapas (mod/quiz/view.php).
+    Moodle 4.4+: katrs mēģinājums ir sava tabula ar rindām Statuss / Sākts / Pabeigts / Aizņemtais laiks / Atzīme.
+    Vecāks Moodle: viena tabula .quizattemptsummary ar kolonnām. Atgriež None, ja mēģinājumu nav."""
+    attempts: list[dict[str, str]] = []
+    for t in soup.select("#region-main table, [role=main] table") or soup.select("table"):
+        header = [_cell(th).lower() for th in t.select("thead th")]
+        if header and any(re.match(r"statuss|status|state|stāvoklis", h) for h in header):
+            for tr in t.select("tbody tr"):
+                cells = [_cell(td) for td in tr.find_all(["td", "th"], recursive=False)]
+                if len(cells) == len(header):
+                    attempts.append(dict(zip(header, cells)))
+            continue
+        row = {}
+        for tr in t.select("tr"):
+            th, td = tr.find("th"), tr.find("td")
+            if th and td:
+                row[_cell(th).lower()] = _cell(td)
+        if any(re.match(r"statuss|status|state|stāvoklis", k) for k in row):
+            attempts.append(row)
+    if not attempts:
+        return None
+
+    def get(a: dict, pat: str) -> str:
+        return next((v for k, v in a.items() if re.match(pat, k)), "")
+
+    done = [a for a in attempts if _DONE_RE.search(get(a, r"statuss|status|state|stāvoklis"))]
+    if not done:
+        if any(_PROGRESS_RE.search(get(a, r"statuss|status|state|stāvoklis")) for a in attempts):
+            return "sākts, nav iesniegts"
+        return None
+    last = done[-1]
+    parts = [f"izpildīts ({len(done)} mēģ.)"]
+    took = get(last, r"aizņemt|ilgums|time taken|duration|patērēt")
+    if took:
+        parts.append(f"laiks: {took}")
+    grade = get(last, r"atzīme|vērtējum|grade|punkti|marks")
+    if grade and not re.fullmatch(r"[-–—]?|nav (pieejam|novērtēt).*|not yet graded", grade, re.I):
+        parts.append(f"atzīme: {grade}")
+    return ", ".join(parts)
+
+
 class WebSource:
     name = "web"
 
@@ -51,6 +101,7 @@ class WebSource:
         self.site = cfg.site
         self.tz = ZoneInfo(cfg.timezone)
         self.now_naive = datetime.now(self.tz).replace(tzinfo=None)
+        self.quiz_status: dict[str, str] = {}   # cmid -> statuss no testa lapas (kalendāra ierakstiem)
 
     # ---------------------------------------------------------------
     def __enter__(self):
@@ -294,11 +345,12 @@ class WebSource:
             soup = self.soup(url)
             dates = self._activity_dates(soup)
             due = dates.get("due") or dates.get("open")
-            attempted = soup.select_one(".quizattemptsummary, table.quizattemptsummary") is not None
+            status = quiz_attempts_status(soup) or "nav izpildīts"
+            self.quiz_status[str(cmid)] = status
             if due:
                 res.add_deadline(Deadline(f"cm-{cmid}", c.id, classify_kind(name, "Tests"), name, due,
                                           start=dates.get("open") if dates.get("due") else None, url=url,
-                                          status="izpildīts" if attempted else "nav izpildīts",
+                                          status=status,
                                           details=self._intro_text(soup)[:3000], section=sec["name"]))
         elif mt == "page":
             soup = self.soup(url)
@@ -447,8 +499,8 @@ class WebSource:
                     if uid in res.deadlines and not res.deadlines[uid].start:
                         res.deadlines[uid].start = dt
                     continue
-                status = None
-                if e.get("_action"):
+                status = self.quiz_status.get(m.group(1)) if mod == "quiz" else None
+                if not status and e.get("_action"):
                     status = "nav iesniegts" if mod == "assign" else "nav izpildīts"
                 res.add_deadline(Deadline(uid, cid, classify_kind(name, "Tests" if mod == "quiz" else "Uzdevums"),
                                           name, dt, url=url, status=status))

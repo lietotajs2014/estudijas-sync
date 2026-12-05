@@ -516,3 +516,25 @@ def test_gcal_one_calendar_and_only_changed_events(tmp_path):
     assert gcal.sync(Cfg, st, [a, b2], {}, now, svc=svc) == 2
     assert sorted(c[0] for c in svc.calls) == ["delete", "insert"]
     assert len(svc.events_by_cal["a"]) == 2
+
+
+def test_quiz_attempt_status_from_page():
+    from bs4 import BeautifulSoup
+    from estudijas_sync.model import Deadline
+    from estudijas_sync.web_source import quiz_attempts_status as qs
+    # Moodle 4.4+: katrs mēģinājums sava tabula
+    new = """<div id="region-main"><table class="generaltable quizreviewsummary">
+      <tr><th>Statuss</th><td>Pabeigts</td></tr><tr><th>Sākts</th><td>3. dec. 10:00</td></tr>
+      <tr><th>Pabeigts</th><td>3. dec. 10:14</td></tr><tr><th>Aizņemtais laiks</th><td>14 min. 2 sek.</td></tr>
+      <tr><th>Atzīme</th><td>8,00 no 10,00 (80%)</td></tr></table></div>"""
+    s = qs(BeautifulSoup(new, "html.parser"))
+    assert s == "izpildīts (1 mēģ.), laiks: 14 min. 2 sek., atzīme: 8,00 no 10,00 (80%)", s
+    assert Deadline("q", 1, "Tests", "T", datetime.now(), status=s).done
+    # vecais Moodle: viena tabula ar kolonnām
+    old = """<div id="region-main"><table class="quizattemptsummary"><thead><tr><th>Mēģinājums</th>
+      <th>Statuss</th><th>Atzīme / 10,00</th></tr></thead><tbody><tr><td>1</td><td>Pabeigts Iesniegts</td>
+      <td>7,00</td></tr></tbody></table></div>"""
+    assert qs(BeautifulSoup(old, "html.parser")) == "izpildīts (1 mēģ.), atzīme: 7,00"
+    assert qs(BeautifulSoup('<div id="region-main"><table><tr><th>Statuss</th><td>Notiek</td></tr></table></div>',
+                            "html.parser")) == "sākts, nav iesniegts"
+    assert qs(BeautifulSoup('<div id="region-main"><p>Nav mēģinājumu</p></div>', "html.parser")) is None

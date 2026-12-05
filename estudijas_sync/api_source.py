@@ -257,8 +257,12 @@ class ApiSource:
             status = None
             try:
                 at = self.api.call("mod_quiz_get_user_attempts", quizid=q["id"], status="finished")
-                n = len(at.get("attempts", []))
-                status = f"izpildīts ({n} mēģ.)" if n else "nav izpildīts"
+                attempts = at.get("attempts", [])
+                status = f"izpildīts ({len(attempts)} mēģ.)" if attempts else "nav izpildīts"
+                last = attempts[-1] if attempts else {}
+                took = int(last.get("timefinish") or 0) - int(last.get("timestart") or 0)
+                if took > 0:
+                    status += f", laiks: {took // 60} min. {took % 60} sek."
             except MoodleError:
                 pass
             url = f"{self.site}/mod/quiz/view.php?id={q['coursemodule']}"
