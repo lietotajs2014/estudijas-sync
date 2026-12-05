@@ -113,7 +113,6 @@ input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; m
 .dl.overdue .date .n, .dl.overdue .rel { color: var(--bad); }
 .dl.past .date .n { color: var(--muted); }
 .dl.guess .date { border-style: dashed; }
-.past-bar { margin: 24px 0 8px; }
 .empty { padding: 32px; border: 1px dashed var(--line-strong); border-radius: var(--r-l); text-align: center; color: var(--text-2); }
 .empty p { margin: 0; }
 .empty .btn { margin-top: 16px; }
@@ -333,11 +332,9 @@ details.ics-more summary { cursor: pointer; color: var(--text-2); font-size: 14p
     <section data-panel="termini">
       <div class="filters">
         <select class="search" id="dl-course" aria-label="Kurss"><option value="">Visi kursi</option></select>
-        <button class="btn ghost small" id="all-past" type="button" aria-pressed="false">Visi pagājušie</button>
+        <button class="btn ghost small" id="all-past" type="button" aria-pressed="false" hidden>Rādīt pagājušos</button>
       </div>
       <div id="dl-list"></div>
-      <div class="past-bar"><button class="btn ghost small" id="show-past" type="button" aria-pressed="false">Rādīt pagājušos</button></div>
-      <div id="dl-past"></div>
       <div id="hidden-box"></div>
     </section>
 
@@ -648,7 +645,7 @@ function ago(iso) {
 
 /* ---------- stāvoklis ---------- */
 let STATUS = {}, VIEW = {}, CONFIG = null, FILES = [];
-const ui = { course: "", showText: true, showPast: false, allPast: false };
+const ui = { course: "", showText: true, allPast: false };
 
 async function loadStatus() {
   try { STATUS = await api("/api/status"); }
@@ -772,16 +769,15 @@ function dlRow(d) {
 }
 const MONTHS_FULL = ["Janvāris", "Februāris", "Marts", "Aprīlis", "Maijs", "Jūnijs", "Jūlijs", "Augusts", "Septembris", "Oktobris", "Novembris", "Decembris"];
 function renderPastInto(box, past, now) {
-  const months = [...new Set(past.map(d => d.due.slice(0, 7)))].sort().reverse();
+  const months = [...new Set(past.map(d => d.due.slice(0, 7)))].sort();
   for (const ym of months) {
     const [y, m] = ym.split("-").map(Number);
-    const rows = past.filter(d => d.due.slice(0, 7) === ym).reverse();
-    box.append(el("div", { class: "group-title", text: `${MONTHS_FULL[m - 1]}${y !== now.getFullYear() ? " " + y : ""} (${rows.length})` }), ...rows.map(dlRow));
+    const rows = past.filter(d => d.due.slice(0, 7) === ym);
+    box.append(el("div", { class: "group-title", text: `Pagājušie: ${MONTHS_FULL[m - 1]}${y !== now.getFullYear() ? " " + y : ""} (${rows.length})` }), ...rows.map(dlRow));
   }
 }
 function renderDeadlines() {
   const list = $("#dl-list"); list.replaceChildren();
-  $("#dl-past").replaceChildren(); $("#show-past").hidden = true;
   if (!STATUS.auth || !STATUS.auth.mode) {
     const expired = STATUS.auth && STATUS.auth.expired;
     list.append(el("div", { class: "empty" },
@@ -799,10 +795,6 @@ function renderDeadlines() {
   const items = allItems().filter(d => !ui.course || String(d.course_id) === ui.course);
   const past = items.filter(d => new Date(d.due) < now);
   const overdue = past.filter(d => !d.done && d.status).length;
-  const pb = $("#show-past");
-  pb.textContent = ui.showPast ? "Slēpt pagājušos" : `Rādīt pagājušos${past.length ? ` (${past.length}${overdue ? `, ${overdue} nav iesniegti` : ""})` : ""}`;
-  pb.setAttribute("aria-pressed", String(ui.showPast));
-  pb.classList.toggle("danger", overdue > 0 && !ui.showPast);
   const groups = [
     ["Šodien un rīt", d => new Date(d.due) >= now && dayDiff(d.due) <= 1],
     ["Šonedēļ", d => dayDiff(d.due) >= 2 && dayDiff(d.due) <= 7],
@@ -812,14 +804,11 @@ function renderDeadlines() {
   const open = allItems().filter(d => !d.done && new Date(d.due) >= now && dayDiff(d.due) <= 7).length;
   $("#cnt-dl").textContent = open ? String(open) : "";
   const ap = $("#all-past");
-  ap.textContent = ui.allPast ? "Atpakaļ uz gaidāmajiem" : `Visi pagājušie${past.length ? ` (${past.length})` : ""}`;
+  ap.textContent = ui.allPast ? "Slēpt pagājušos" : `Rādīt pagājušos${past.length ? ` (${past.length}${overdue ? `, ${overdue} nav iesniegti` : ""})` : ""}`;
   ap.setAttribute("aria-pressed", String(ui.allPast));
-  if (ui.allPast) {                                  // atsevišķs skats: visi pagājušie, jaunākie augšā
-    $("#hidden-box").replaceChildren();
-    if (!past.length) list.append(el("div", { class: "empty", text: "Pagājušu termiņu nav." }));
-    else renderPastInto(list, past, now);
-    return;
-  }
+  ap.classList.toggle("danger", overdue > 0 && !ui.allPast);
+  ap.hidden = !past.length;
+  if (ui.allPast) renderPastInto(list, past, now);   // pagājušie virs gaidāmajiem, hronoloģiski
   let shown = 0;
   for (const [title, fn, alert, rev] of groups) {
     let rows = items.filter(fn);
@@ -829,10 +818,6 @@ function renderDeadlines() {
     list.append(el("div", { class: "group-title" + (alert ? " alert" : ""), text: `${title} (${rows.length})` }), ...rows.map(dlRow));
   }
   if (!shown) list.append(el("div", { class: "empty", text: ui.course ? "Šim kursam nav gaidāmu termiņu." : "Nav gaidāmu termiņu." }));
-  // pagājušie: zem saraksta, jaunākie augšā, sagrupēti pa mēnešiem
-  const pl = $("#dl-past");
-  pb.hidden = !past.length;
-  if (ui.showPast) renderPastInto(pl, past, now);
   const hb = $("#hidden-box"); hb.replaceChildren();
   const hidden = VIEW.hidden || [], otherFiles = (VIEW.report || {}).other || [];
   if (hidden.length || otherFiles.length) {
@@ -1475,7 +1460,6 @@ $("#tabs").addEventListener("click", e => { const b = e.target.closest("button[d
 $("#btn-sync").addEventListener("click", startSync);
 $("#dl-course").addEventListener("change", e => { ui.course = e.target.value; renderDeadlines(); });
 $("#cq").addEventListener("change", () => renderConsult());
-$("#show-past").addEventListener("click", () => { ui.showPast = !ui.showPast; renderDeadlines(); });
 $("#all-past").addEventListener("click", () => { ui.allPast = !ui.allPast; renderDeadlines(); });
 $("#dlg-close").addEventListener("click", () => $("#dlg").close());
 $("#dlg").addEventListener("click", e => { if (e.target.id === "dlg") $("#dlg").close(); });
