@@ -287,6 +287,9 @@ label.opt { cursor: pointer; }
 .switch input:disabled + i { opacity: .4; }
 .switch input:focus-visible + i { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Google bloks */
+#identity > b { font-weight: 500; font-size: 14px; }
+.id-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+@media (max-width: 520px) { .id-grid { grid-template-columns: 1fr; } }
 .gsub { padding: 16px 0 0; margin-top: 16px; border-top: 1px solid var(--line); }
 .gsub .opt { border: 0; padding: 0 0 12px; }
 .gsub .row { margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
@@ -402,7 +405,18 @@ details.ics-more summary { cursor: pointer; color: var(--text-2); font-size: 14p
 
     <!-- IESTATĪJUMI -->
     <section data-panel="iestatijumi" hidden>
-      <div class="panel" id="account"></div>
+      <div class="panel">
+        <div id="account"></div>
+        <div class="gsub" id="identity">
+          <b>Programma, kurss un grupa</b>
+          <div class="hint">Nosaka no tavām e-studiju grupām katrā sinhronizācijā. Citu programmu, kursu un grupu termiņi tiek paslēpti. Ja atpazīts nepareizi, izlabo.</div>
+          <div class="form-grid id-grid">
+            <div class="field"><label for="f-program">Programma</label><input type="text" id="f-program" data-id="program" placeholder="RMCE0" autocomplete="off" spellcheck="false"></div>
+            <div class="field"><label for="f-year">Kurss</label><input type="text" id="f-year" data-id="year" placeholder="1" inputmode="numeric" autocomplete="off"></div>
+            <div class="field"><label for="f-group">Grupa</label><input type="text" id="f-group" data-id="group" placeholder="3" inputmode="numeric" autocomplete="off"></div>
+          </div>
+        </div>
+      </div>
       <form id="cfg-form" autocomplete="off">
         <div class="panel" id="web-google"></div>
 
@@ -1131,6 +1145,16 @@ async function loadConfig() {
   renderReminders(v.reminders_minutes || []);
   ui.showText = v.include_text_dates !== false;
   if (!VIEW.filter) $("#st-filter").textContent = v.program ? `${v.program}, ${v.group || "?"}. gr.` : "nav norādīta";
+  for (const inp of $$("#identity [data-id]")) if (document.activeElement !== inp) inp.value = v[inp.dataset.id] || "";
+}
+/* programma/kurss/grupa — saglabājas, tiklīdz lauku atstāj; nākamajā sinhronizācijā termiņi tiek filtrēti no jauna */
+async function saveIdentity() {
+  const body = Object.fromEntries($$("#identity [data-id]").map(i => [i.dataset.id, i.value.trim()]));
+  try {
+    CONFIG = await post("/api/config", body);
+    for (const i of $$("#identity [data-id]")) i.value = CONFIG.values[i.dataset.id] || "";
+    toast("Saglabāts — stāsies spēkā nākamajā sinhronizācijā");
+  } catch (e) { toast(e.message, true); }
 }
 /* atgādinājumi: čipi ar minūtēm data-min */
 const REM_MAX = 40320;
@@ -1427,6 +1451,7 @@ function renderMs(st) {
 $("#rem-add").addEventListener("click", () => addReminder(Math.round(Number($("#rem-n").value) * Number($("#rem-unit").value))));
 $("#rem-n").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("#rem-add").click(); } });
 $$(".rem-add [data-add]").forEach(b => b.addEventListener("click", () => addReminder(Number(b.dataset.add))));
+$$("#identity [data-id]").forEach(i => i.addEventListener("change", saveIdentity));
 $("#f-other").addEventListener("change", () => saveConfig());
 $("#f-extra").addEventListener("change", () => saveConfig().then(ok => ok && toast("Papildu kursi saglabāti — tiks nolasīti nākamajā sinhronizācijā")));
 $("#f-all").addEventListener("change", () => saveConfig().then(loadStatus));

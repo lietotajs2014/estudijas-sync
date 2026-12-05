@@ -227,6 +227,7 @@ def config_dict(user: User) -> dict:
     p = prefs(user)
     vals = {
         "email": p.get("rtu_email", ""), "program": user.program or "", "group": user.group or "",
+        "year": str(p.get("year") or ""),
         "extra_groups": list(user.extra_groups or []),
         "other_groups": p["other_groups"], "exclude_courses": list(user.exclude_courses or []),
         "extra_courses": list(p["extra_courses"]),
@@ -281,6 +282,11 @@ def api_config_save(body: dict = Body(...), user: User = Depends(api_user), db: 
             user.program = _coerce("upper", body["program"])[:20]
         if "group" in body:
             user.group = _coerce("group", body["group"])[:10]
+        if "year" in body:
+            y = _coerce("str", body["year"]).lower().replace("kurss", "").strip(" .")
+            if y and not (y.isdigit() and 1 <= int(y) <= 6):
+                raise ValueError("Kursam jābūt skaitlim no 1 līdz 6")
+            p["year"] = y
         if "extra_groups" in body:
             user.extra_groups = _coerce("list", body["extra_groups"])[:10]
         if "exclude_courses" in body:

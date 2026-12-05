@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 import os
 import re
+from dataclasses import replace
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -12,7 +13,7 @@ from .classify import classify_file, compile_categories
 from .config import Config, State, load_auth
 from .model import Course, FileItem, LoginRequired
 from .progress import NullProgress
-from .relevance import OTHER, Matcher
+from .relevance import OTHER, Matcher, detect_identity
 from .outputs import course_dir_name, write_course_info, write_digest, write_ics
 from .textdates import find_text_deadlines
 from .util import course_id, sanitize
@@ -316,8 +317,12 @@ def run_sync(cfg: Config, redownload: bool = False, no_calendar: bool = False, p
                 n = f"{n} ({c.id})"
             names[c.id] = n
         course_dirs = {cid: out / n for cid, n in names.items()}
+        # programma/kurss/grupa: iestatījumi, citādi no e-studiju grupām
+        identity = detect_identity([n for gs in result.groups.values() for n in gs])
+        cfg = replace(cfg, program=cfg.program or identity["program"], group=cfg.group or identity["group"],
+                      year=cfg.year or identity["year"])
         matchers = {c.id: Matcher.build(cfg.program, cfg.group, cfg.my_groups, result.groups.get(c.id, []),
-                                        cfg.other_program_pattern or None) for c in courses}
+                                        cfg.other_program_pattern or None, cfg.year) for c in courses}
         dues = {uid: d.due for uid, d in result.deadlines.items()}
         report = sync_files(cfg, src, result.files, course_dirs, state, redownload, matchers, prog, dues)
 
@@ -395,7 +400,7 @@ def run_sync(cfg: Config, redownload: bool = False, no_calendar: bool = False, p
             "new": len(report["new"]), "updated": len(report["updated"]), "errors": len(report["errors"]),
             "warnings": len(warnings), "gcal_changes": gcal_changes, "output": str(out),
             "changes_text": chg.render_console(ch, by_id), "drive_copied": len(drive_copied),
-            "warning_list": warnings}
+            "warning_list": warnings, "identity": {k: identity[k] for k in ("program", "year", "group")}}
 
 
 def sync_with_relogin(cfg: Config, redownload: bool = False, no_calendar: bool = False, prog=None,

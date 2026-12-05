@@ -606,3 +606,18 @@ def test_gcal_one_calendar_without_calendar_list(tmp_path):
     assert gcal.ensure_calendar(svc, Cfg, st) == "a" and svc.inserted == 0   # atkārtoti — tas pats
     svc.cals.clear()                                            # lietotājs izdzēsa — tieši viens jauns
     assert gcal.ensure_calendar(svc, Cfg, st) == "n" and svc.inserted == 1 and st.data["gcal_calendar_ids"] == ["n"]
+
+
+def test_identity_year_and_filter():
+    from estudijas_sync.relevance import OTHER, MINE, Matcher, detect_identity
+    r = detect_identity(["RMCE0 - kurss: 1; grupa: 3", "Visi studenti"])
+    assert (r["program"], r["year"], r["group"]) == ("RMCE0", "1", "3"), r
+    r = detect_identity(["RMCE0 1-3"])
+    assert (r["program"], r["year"], r["group"]) == ("RMCE0", "1", "3"), r
+    m = Matcher.build("RMCE0", "3", [], [], year="1")
+    assert m.evaluate("2.Kontroldarbs grupām:RICL0 - kurss: 1; grupa: 1, 2; RICO0 - kurss: 1; grupa: 1") == OTHER
+    assert m.evaluate("KD RMCE0 - kurss: 1; grupa: 3") == MINE
+    assert m.evaluate("KD RMCE0 - kurss: 2; grupa: 3") == OTHER       # cits kurss
+    assert m.evaluate("KD RMCE0 - kurss: 1; grupa: 1, 2") == OTHER    # cita grupa
+    assert m.evaluate("RMCE0 2-3") == OTHER and m.evaluate("RMCE0 1-3") == MINE
+    assert Matcher.build("RMCE0", "3", [], []).evaluate("KD RMCE0 - kurss: 2; grupa: 3") == MINE  # kurss nav zināms

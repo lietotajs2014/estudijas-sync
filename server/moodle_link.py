@@ -6,15 +6,12 @@ un iedod mobilās lietotnes žetonu — vai nu tīru žetonu, vai `moodlemobile:
 from __future__ import annotations
 
 import re
-from collections import Counter
 
 from estudijas_sync.auth import decode_launch_token
 from estudijas_sync.model import LoginRequired, MoodleError
 from estudijas_sync.moodle_api import MoodleAPI
-from estudijas_sync.relevance import group_numbers
+from estudijas_sync.relevance import detect_identity  # noqa: F401  (arī testiem)
 
-# RTU programmu/plūsmu kodi: burts + 3 burti + cipars (RMCE0, RDBM0, ...), neobligāti ar grupu: RMCE0-3, RMCE03
-PROGRAM_RX = re.compile(r"(?<![^\W\d_])([A-ZĀ-Ž][A-ZĀ-Ž]{3}\d)(?:\s?[-/]\s?(\d{1,2})(?![\d.]\d)|(\d{1,2})(?![\d.]\d))?(?![^\W\d_])")
 _TOKEN_RX = re.compile(r"^[A-Za-z0-9]{20,64}$")
 
 
@@ -36,36 +33,6 @@ def parse_token_input(text: str, site: str) -> tuple[str, str | None]:
     if _TOKEN_RX.fullmatch(text):
         return text, None
     raise LinkError("Tas neizskatās pēc e-studiju žetona (32 burti/cipari) vai moodlemobile:// saites.")
-
-
-def detect_identity(names: list[str]) -> dict:
-    """No Moodle grupu (un kursu) nosaukumiem uzmin programmu un grupu.
-
-    Piem. ["RMCE0 3. grupa", "RMCE0-3", "Visi"] → {"program": "RMCE0", "group": "3"}.
-    """
-    programs: Counter[str] = Counter()
-    groups_by_prog: Counter[tuple[str, int]] = Counter()
-    loose_groups: Counter[int] = Counter()
-    for name in names:
-        name = name or ""
-        found = PROGRAM_RX.findall(name.upper())
-        for code, g1, g2 in found:
-            programs[code] += 1
-            if g1 or g2:
-                groups_by_prog[(code, int(g1 or g2))] += 1
-        for g in group_numbers(name):
-            loose_groups[g] += 1
-    program = programs.most_common(1)[0][0] if programs else ""
-    group = ""
-    with_prog = [(g, n) for (p, g), n in groups_by_prog.items() if p == program]
-    if with_prog:
-        group = str(max(with_prog, key=lambda x: x[1])[0])
-    elif loose_groups:
-        group = str(loose_groups.most_common(1)[0][0])
-    return {"program": program, "group": group,
-            "program_candidates": [p for p, _ in programs.most_common(5)],
-            "group_candidates": sorted({str(g) for (_, g) in groups_by_prog} | {str(g) for g in loose_groups},
-                                       key=int)}
 
 
 def inspect_account(site: str, token: str) -> dict:

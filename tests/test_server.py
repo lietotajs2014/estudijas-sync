@@ -204,6 +204,8 @@ def test_panel_web_mode(client, monkeypatch):
     assert cfg["lookahead_days"] == 7 and cfg["reminders_minutes"] == [1440, 60]
     assert cfg["drive_enabled"] is False                                  # Drive nav pieslēgts
     assert client.post("/api/config", headers=h, json={"other_groups": "x"}).status_code == 400
+    assert client.post("/api/config", headers=h, json={"year": "1. kurss"}).json()["values"]["year"] == "1"
+    assert client.post("/api/config", headers=h, json={"year": "9"}).status_code == 400
     ex = client.post("/api/config", headers=h, json={"extra_courses": "https://estudijas.rtu.lv/course/view.php?id=4321#section-2\n4321\n77"}).json()
     assert ex["values"]["extra_courses"] == ["https://estudijas.rtu.lv/course/view.php?id=4321", "https://estudijas.rtu.lv/course/view.php?id=77"]
     assert client.post("/api/config", headers=h, json={"extra_courses": ["https://google.com"]}).status_code == 400

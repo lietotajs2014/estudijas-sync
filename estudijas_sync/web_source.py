@@ -145,6 +145,7 @@ class WebSource:
         self.tz = ZoneInfo(cfg.timezone)
         self.now_naive = datetime.now(self.tz).replace(tzinfo=None)
         self.grades: tuple[dict[str, str], dict[str, str]] = ({}, {})
+        self.userid: str | None = None
         self.quiz_status: dict[str, str] = {}               # cmid -> statuss no testa lapas (kalendāra ierakstiem)
         self.grade_by_cmid: dict[str, str] = {}             # visu kursu vērtējumi pēc cmid (kalendāra ierakstiem)
         self.grade_by_name: dict[tuple[int, str], str] = {}   # (kurss, nosaukums) -> vērtējums paslēptiem testiem
@@ -329,6 +330,7 @@ class WebSource:
 
     def _course(self, c: Course, res: CollectResult) -> None:
         soup = self.soup(c.url)
+        self._groups(c, soup, res)
         sections = self._parse_sections(soup)
         if sections and not any(s["acts"] for s in sections):
             # "Viena sadaļa lapā" — ielādē katru sadaļu atsevišķi
@@ -424,6 +426,20 @@ class WebSource:
         elif mt == "forum":
             if first_forum or re.search(r"paziņoj|announce|jaunum|news", name, re.I):
                 self._forum(c, url, res)
+
+    def _groups(self, c: Course, soup: BeautifulSoup, res: CollectResult) -> None:
+        """Moodle grupas, kurās tu esi šajā kursā (piem. "RMCE0 - kurss: 1; grupa: 3") — programmai/kursam/grupai."""
+        if self.userid is None:
+            m = re.search(r'data-userid="(\d+)"', str(soup))
+            self.userid = m.group(1) if m else ""
+        if not self.userid:
+            return
+        try:
+            g = self.ajax("core_group_get_course_user_groups", {"courseid": c.id, "userid": int(self.userid)}) or {}
+            res.groups[c.id] = [x.get("name", "") for x in g.get("groups", [])]
+        except MoodleError as e:
+            log.info("%s grupas: %s", c.label, e)
+            self.userid = ""   # ja nav atļauts vienam kursam, nebūs arī pārējiem
 
     def _teachers(self, c: Course, res: CollectResult) -> None:
         """Kursa kontaktpersonas (course/info.php) un to e-pasti no profila lapas, ja redzami."""

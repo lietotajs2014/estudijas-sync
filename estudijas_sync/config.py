@@ -75,6 +75,7 @@ class Config:
     extra_courses: list[str] = field(default_factory=list)   # atvērtie kursi, kuros neesi pierakstīts (saites/ID)
     program: str = ""
     group: str = ""
+    year: str = ""           # kurss (studiju gads), piem. "1"
     other_groups: str = "skip"
     other_program_pattern: str = ""
     my_groups: list[str] = field(default_factory=list)
@@ -197,6 +198,7 @@ def load_config(profile: str = "default", path: Path | None = None) -> Config:
         extra_courses=[str(x) for x in raw.get("extra_courses", [])],
         program=str(raw.get("program", "")).strip(),
         group=str(raw.get("group", "")).strip(),
+        year=str(raw.get("year", "")).strip(),
         other_groups=str(raw.get("other_groups", "skip")).strip().lower(),
         other_program_pattern=str(raw.get("other_program_pattern", "")),
         my_groups=[str(g) for g in raw.get("my_groups", [])],

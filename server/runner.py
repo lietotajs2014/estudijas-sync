@@ -84,7 +84,7 @@ def build_config(user: User):
     p = prefs(user)
     return replace(
         cfg, data_dir=data, config_path=data / "config.toml", site=settings.moodle_site, output_dir=out, timezone=settings.timezone,
-        program=user.program or "", group=user.group or "",
+        program=user.program or "", group=user.group or "", year=str(p.get("year") or ""),
         my_groups=[str(g) for g in (user.extra_groups or [])],
         exclude_courses=list(user.exclude_courses or []), extra_courses=list(p["extra_courses"]),
         other_groups=p["other_groups"], only_categories=list(p["only_categories"]),
@@ -259,6 +259,14 @@ def sync_user(db: Session, user: User, prog=None) -> dict:
         res["gcal_changes"] = ch
     res["warning_list"] = warnings
     res.pop("output", None)
+    # atpazītais no e-studiju grupām aizpilda tukšos laukus; lietotāja ievadīto nepārraksta
+    ident = res.get("identity") or {}
+    if not user.program and ident.get("program"):
+        user.program = ident["program"][:20]
+    if not user.group and ident.get("group"):
+        user.group = ident["group"][:10]
+    if not (user.prefs or {}).get("year") and ident.get("year"):
+        user.prefs = {**(user.prefs or {}), "year": ident["year"]}
     user.last_result = json.loads(json.dumps(res, default=str))
     user.last_error = None
     user.last_sync = datetime.now(timezone.utc)
