@@ -47,6 +47,7 @@ MANUAL_DONE_STATUS = "Izpildīts (atzīmēts ar roku)"
 
 def apply_manual_done(view: dict, marked) -> dict:
     """Ar roku atzīmētie termiņi (prefs["manual_done"]) skaitās izpildīti, ja estudijas to pašas nerāda.
+    Kad estudijas rāda iesniegtu/izpildītu, rāda estudiju statusu; ja nerāda — atzīme paliek.
     Panelī tas redzams uzreiz; Google kalendārā — nākamajā sinhronizācijā vai "Pārsinhronizēt kalendāru"."""
     marked = set(marked or [])
     for key in ("deadlines", "text_dates", "hidden"):

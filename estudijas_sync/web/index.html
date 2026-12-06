@@ -1110,7 +1110,7 @@ function openDeadline(d) {
     course ? el("a", { class: "btn ghost", href: course.url, target: "_blank", rel: "noopener" }, "Atvērt kursu") : null,
     files.length ? el("button", { class: "btn ghost", type: "button", onclick: () => { dlg.close(); fui.dl = d.uid; fui.course = ""; showTab("faili"); } }, "Rādīt failos") : null,
     d.manual_done ? el("button", { class: "btn ghost", type: "button", onclick: () => setManualDone(d, false) }, "Atcelt atzīmi “izdarīts”")
-      : !d.done && new Date(d.due) < new Date() ? el("button", { class: "btn ghost", type: "button", onclick: () => setManualDone(d, true) }, "Atzīmēt kā izdarītu") : null));
+      : !d.done ? el("button", { class: "btn ghost", type: "button", onclick: () => setManualDone(d, true) }, "Atzīmēt kā izdarītu") : null));
   $("#dlg-body").replaceChildren(...body.flat());
   dlg.showModal();
 }
