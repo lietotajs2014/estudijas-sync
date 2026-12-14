@@ -621,3 +621,39 @@ def test_identity_year_and_filter():
     assert m.evaluate("KD RMCE0 - kurss: 1; grupa: 1, 2") == OTHER    # cita grupa
     assert m.evaluate("RMCE0 2-3") == OTHER and m.evaluate("RMCE0 1-3") == MINE
     assert Matcher.build("RMCE0", "3", [], []).evaluate("KD RMCE0 - kurss: 2; grupa: 3") == MINE  # kurss nav zināms
+
+
+def test_web_linked_sections_and_subsections():
+    """Sadaļas, kas kursa lapā ir tikai saites (Lekcija 1 → apakšsadaļa ar failiem), arī tiek nolasītas."""
+    from bs4 import BeautifulSoup
+    from estudijas_sync import web_source as ws
+    from estudijas_sync.model import CollectResult, Course
+    S = "https://e.test"
+
+    def act(cmid, mt, name, href=None):
+        return (f'<li class="activity modtype_{mt}" data-id="{cmid}"><a class="aalink" '
+                f'href="{href or f"{S}/mod/{mt}/view.php?id={cmid}"}"><span class="instancename">{name}</span></a></li>')
+    pages = {
+        f"{S}/course/view.php?id=5": '<ul><li class="section" data-number="0" data-id="100"><h3>Vispārīgi</h3><ul>'
+            + act(1, "resource", "Instrumenti") + '</ul></li>'
+            + f'<li class="section" data-number="1" data-id="101"><h3><a href="{S}/course/section.php?id=101">Lekcija 1</a></h3></li>'
+            + f'<li class="section" data-number="0" data-id="100"><a href="{S}/course/section.php?id=100">atkārtota</a></li></ul>',
+        f"{S}/course/section.php?id=101": '<ul><li class="section" data-number="1" data-id="101"><h3>Lekcija 1</h3><ul>'
+            + act(2, "resource", "Projekcijas") + act(9, "subsection", "Uzdevumi", f"{S}/mod/subsection/view.php?id=9")
+            + '</ul></li></ul>',
+        f"{S}/mod/subsection/view.php?id=9": '<ul><li class="section" data-number="7" data-id="107"><h3>Uzdevumi</h3><ul>'
+            + act(3, "folder", "Lapas") + '</ul></li></ul>',
+    }
+    opened = []
+    src = ws.WebSource.__new__(ws.WebSource)
+    src.site = S
+    src.soup = lambda u: (opened.append(u), BeautifulSoup(pages[u], "html.parser"))[1]
+    src._groups = lambda *a: None
+    src.grades = ({}, {})
+    res = CollectResult()
+    done = []
+    src._activity = lambda c, sec, a, r, f: done.append((sec["name"], a["name"]))
+    src._course(Course(5, "", "TG", f"{S}/course/view.php?id=5"), res)
+    assert ("Vispārīgi", "Instrumenti") in done and ("Lekcija 1", "Projekcijas") in done
+    assert ("Uzdevumi", "Lapas") in done, done
+    assert f"{S}/course/section.php?id=100" not in opened   # jau nolasīta sadaļa netiek atvērta vēlreiz

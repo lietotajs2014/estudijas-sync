@@ -8,7 +8,7 @@ import re
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
-from urllib.parse import unquote, urljoin, urlparse
+from urllib.parse import parse_qs, unquote, urljoin, urlparse
 from zoneinfo import ZoneInfo
 
 from bs4 import BeautifulSoup
@@ -24,6 +24,8 @@ from .util import html_to_text, write_atomic
 
 log = logging.getLogger(__name__)
 CMID_RE = re.compile(r"[?&]id=(\d+)")
+_SECTION_LINKS = ('a[href*="course/section.php"], a[href*="course/view.php"][href*="section="], '
+                  'a[href*="mod/subsection/view.php"]')
 
 
 def _cmid_from(el) -> str:
@@ -317,6 +319,8 @@ class WebSource:
             summ = li.select_one(".summarytext, .summary")
             acts = []
             for a in li.select("li.activity"):
+                if a.find_parent("li", class_=["section", "course-section"]) is not li:
+                    continue  # pieder iekļautai apakšsadaļai — to nolasa kā atsevišķu sadaļu
                 modtype = next((c[8:] for c in a.get("class", []) if c.startswith("modtype_")), "")
                 link = a.select_one("a.aalink, .activityname a, .activityinstance a")
                 aname = _clean_name(a.select_one(".instancename") or link)
@@ -324,21 +328,14 @@ class WebSource:
                 acts.append({"cmid": _cmid_from(a), "modtype": modtype, "name": aname,
                              "url": urljoin(self.site, link["href"]) if link and link.get("href") else "",
                              "text": html_to_text(str(text_el)) if text_el else ""})
-            out.append({"num": int(num), "name": name.strip(),
+            out.append({"num": int(num), "id": str(li.get("data-id") or ""), "name": name.strip(),
                         "summary": html_to_text(str(summ)) if summ else "", "acts": acts})
         return out
 
     def _course(self, c: Course, res: CollectResult) -> None:
         soup = self.soup(c.url)
         self._groups(c, soup, res)
-        sections = self._parse_sections(soup)
-        if sections and not any(s["acts"] for s in sections):
-            # "Viena sadaļa lapā" — ielādē katru sadaļu atsevišķi
-            links = {urljoin(self.site, a["href"]) for a in soup.select(
-                'a[href*="course/section.php"], a[href*="course/view.php"][href*="section="]')}
-            sections = []
-            for u in sorted(links):
-                sections += [s for s in self._parse_sections(self.soup(u)) if s["acts"]]
+        sections = self._linked_sections(soup, self._parse_sections(soup))
         try:
             self.grades = parse_user_grades(self.soup(f"{self.site}/grade/report/user/index.php?id={c.id}"))
             self.grade_by_cmid.update(self.grades[0])
@@ -366,6 +363,39 @@ class WebSource:
                     res.warnings.append(f"{c.label} / {a['name']}: {e}")
                 if a["modtype"] == "forum":
                     first_forum = False
+
+    def _linked_sections(self, soup: BeautifulSoup, sections: list[dict]) -> list[dict]:
+        """Sadaļas un apakšsadaļas, kas kursa lapā ir tikai saite (flīzes, "viena sadaļa lapā", Moodle 4.5
+        apakšsadaļas "Lekcija 1"...) — atver katru un nolasa arī tajās esošās (arī tālāk iekļautās) sadaļas."""
+        done_num = {s["num"] for s in sections if s["acts"]}
+        done_id = {s["id"] for s in sections if s["acts"] and s["id"]}
+        seen: set[str] = set()
+        pages = [soup]
+        while pages and len(seen) < 150:   # drošības robeža pret bezgalīgām saitēm
+            for a in pages.pop().select(_SECTION_LINKS):
+                u = urljoin(self.site, a["href"]).split("#")[0]
+                q = parse_qs(urlparse(u).query)
+                if u in seen or ("section.php" in u and q.get("id", [""])[0] in done_id) \
+                        or ("view.php" in u and "section" in q and q["section"][0].isdigit() and int(q["section"][0]) in done_num):
+                    continue
+                act = a.find_parent("li", class_="activity")
+                if "subsection" in u and act and act.select_one("li.activity"):
+                    continue  # apakšsadaļas saturs jau redzams lapā
+                seen.add(u)
+                try:
+                    page = self.soup(u)
+                except LoginRequired:
+                    raise
+                except Exception as e:
+                    log.info("sadaļa %s: %s", u, e)
+                    continue
+                for s in self._parse_sections(page):
+                    if s["acts"] and s["num"] not in done_num and (not s["id"] or s["id"] not in done_id):
+                        sections.append(s)
+                        done_num.add(s["num"])
+                        done_id.add(s["id"])
+                pages.append(page)
+        return [s for s in sections if s["acts"] or s["summary"]]
 
     def _activity(self, c: Course, sec: dict, a: dict, res: CollectResult, first_forum: bool) -> None:
         mt, cmid, name, url = a["modtype"], a["cmid"], a["name"], a["url"]
@@ -420,6 +450,12 @@ class WebSource:
             main = soup.select_one("div.box.generalbox, [role=main] .generalbox, #region-main")
             if main:
                 res.texts.append(TextBlock(c.id, name, html_to_text(str(main)), url, "lapa"))
+                for link in main.select('a[href*="pluginfile.php"]'):   # lapā ielikti faili
+                    href = urljoin(self.site, link["href"]).split("?")[0]
+                    fn = unquote(urlparse(href).path.rsplit("/", 1)[-1])
+                    if fn and "." in fn:
+                        res.files.append(FileItem(c.id, sec["name"], sec["num"], name, "page", fn, href, href,
+                                                  cmid, page_url=url))
         elif mt == "url":
             target = self.redirect_target(f"{self.site}/mod/url/view.php?id={cmid}&redirect=1")
             res.links.append(Link(c.id, sec["name"], name, target or url))

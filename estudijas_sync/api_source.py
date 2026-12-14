@@ -161,6 +161,13 @@ class ApiSource:
                         res.texts.append(TextBlock(c.id, f"{secname} — {mname}", desc, murl, "sadaļa"))
                 elif mod == "page":
                     for f in contents:
+                        if f.get("type") == "file" and f.get("filename") != "index.html":   # lapā ielikti faili
+                            res.files.append(FileItem(
+                                course_id=c.id, section=secname, section_num=secnum, module=mname, modtype="page",
+                                filename=f.get("filename", "fails"), url=f["fileurl"],
+                                version=str(f.get("timemodified") or f.get("fileurl")), cmid=m.get("id", 0),
+                                size=f.get("filesize"), page_url=murl, modified=f.get("timemodified"),
+                                created=f.get("timecreated") or f.get("timemodified")))
                         if f.get("type") == "file" and f.get("filename") == "index.html":
                             try:
                                 html = self.api.get_file(f["fileurl"]).text
